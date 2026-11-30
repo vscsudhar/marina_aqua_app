@@ -6,6 +6,7 @@ import '../../../common/app_colors.dart';
 class InvoiceCopyOption {
   final String label;
   final String copyTitle;
+  final String copyTypeSlug;
   final List<String> copyTitles;
   final String fileSuffix;
   final IconData icon;
@@ -13,6 +14,7 @@ class InvoiceCopyOption {
   const InvoiceCopyOption({
     required this.label,
     required this.copyTitle,
+    required this.copyTypeSlug,
     required this.copyTitles,
     required this.fileSuffix,
     required this.icon,
@@ -47,73 +49,32 @@ class InvoiceCopyOptionsDialog extends StatelessWidget {
   }
 
   List<InvoiceCopyOption> _buildOptions() {
-    final bool isWithoutGst = invoice.isWithoutGst;
-
-    if (isWithoutGst) {
-      // Without GST copy options
-      return [
-        InvoiceCopyOption(
-          label: '${isPrint ? "Print" : "Download"} Original Copy',
-          copyTitle: 'ORIGINAL FOR CUSTOMER',
-          copyTitles: const ['ORIGINAL FOR CUSTOMER'],
-          fileSuffix: 'Original_Copy',
-          icon: Icons.looks_one_outlined,
-        ),
-        InvoiceCopyOption(
-          label: '${isPrint ? "Print" : "Download"} Duplicate Copy',
-          copyTitle: 'DUPLICATE FOR OFFICE',
-          copyTitles: const ['DUPLICATE FOR OFFICE'],
-          fileSuffix: 'Duplicate_Copy',
-          icon: Icons.looks_two_outlined,
-        ),
-        InvoiceCopyOption(
-          label: '${isPrint ? "Print" : "Download"} All Copies',
-          copyTitle: 'All 2 Copies (Customer & Office)',
-          copyTitles: const [
-            'ORIGINAL FOR CUSTOMER',
-            'DUPLICATE FOR OFFICE',
-          ],
-          fileSuffix: 'All_Copies',
-          icon: Icons.copy_all_outlined,
-        ),
-      ];
-    } else {
-      // GST copy options (Statutory 3 copies)
-      return [
-        InvoiceCopyOption(
-          label: '${isPrint ? "Print" : "Download"} Original Copy',
-          copyTitle: 'ORIGINAL FOR RECIPIENT',
-          copyTitles: const ['ORIGINAL FOR RECIPIENT'],
-          fileSuffix: 'Original_Copy',
-          icon: Icons.looks_one_outlined,
-        ),
-        InvoiceCopyOption(
-          label: '${isPrint ? "Print" : "Download"} Duplicate Copy',
-          copyTitle: 'DUPLICATE FOR TRANSPORTER',
-          copyTitles: const ['DUPLICATE FOR TRANSPORTER'],
-          fileSuffix: 'Duplicate_Copy',
-          icon: Icons.looks_two_outlined,
-        ),
-        InvoiceCopyOption(
-          label: '${isPrint ? "Print" : "Download"} Triplicate Copy',
-          copyTitle: 'TRIPLICATE FOR SUPPLIER',
-          copyTitles: const ['TRIPLICATE FOR SUPPLIER'],
-          fileSuffix: 'Triplicate_Copy',
-          icon: Icons.looks_3_outlined,
-        ),
-        InvoiceCopyOption(
-          label: '${isPrint ? "Print" : "Download"} All Copies',
-          copyTitle: 'All 3 Statutory Copies (Separate Pages)',
-          copyTitles: const [
-            'ORIGINAL FOR RECIPIENT',
-            'DUPLICATE FOR TRANSPORTER',
-            'TRIPLICATE FOR SUPPLIER',
-          ],
-          fileSuffix: 'All_Copies',
-          icon: Icons.copy_all_outlined,
-        ),
-      ];
-    }
+    return [
+      InvoiceCopyOption(
+        label: '${isPrint ? "Print" : "Download"} Original for Buyer',
+        copyTitle: 'ORIGINAL FOR BUYER',
+        copyTypeSlug: 'original',
+        copyTitles: const ['ORIGINAL FOR BUYER'],
+        fileSuffix: 'Original_for_Buyer',
+        icon: Icons.looks_one_outlined,
+      ),
+      InvoiceCopyOption(
+        label: '${isPrint ? "Print" : "Download"} Duplicate for Transporter',
+        copyTitle: 'DUPLICATE FOR TRANSPORTER',
+        copyTypeSlug: 'duplicate',
+        copyTitles: const ['DUPLICATE FOR TRANSPORTER'],
+        fileSuffix: 'Duplicate_for_Transporter',
+        icon: Icons.looks_two_outlined,
+      ),
+      InvoiceCopyOption(
+        label: '${isPrint ? "Print" : "Download"} Triplicate for Supplier',
+        copyTitle: 'TRIPLICATE FOR SUPPLIER',
+        copyTypeSlug: 'triplicate',
+        copyTitles: const ['TRIPLICATE FOR SUPPLIER'],
+        fileSuffix: 'Triplicate_for_Supplier',
+        icon: Icons.looks_3_outlined,
+      ),
+    ];
   }
 
   @override

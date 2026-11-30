@@ -4149,16 +4149,22 @@ class MockBillingService extends _i1.Mock implements _i32.BillingService {
       ) as _i21.Future<void>);
 
   @override
-  String getPdfUrl(int? id) => (super.noSuchMethod(
+  String getPdfUrl(
+    int? id, {
+    String? copyType,
+  }) =>
+      (super.noSuchMethod(
         Invocation.method(
           #getPdfUrl,
           [id],
+          {#copyType: copyType},
         ),
         returnValue: _i19.dummyValue<String>(
           this,
           Invocation.method(
             #getPdfUrl,
             [id],
+            {#copyType: copyType},
           ),
         ),
         returnValueForMissingStub: _i19.dummyValue<String>(
@@ -4166,21 +4172,28 @@ class MockBillingService extends _i1.Mock implements _i32.BillingService {
           Invocation.method(
             #getPdfUrl,
             [id],
+            {#copyType: copyType},
           ),
         ),
       ) as String);
 
   @override
-  String getPrintUrl(int? id) => (super.noSuchMethod(
+  String getPrintUrl(
+    int? id, {
+    String? copyType,
+  }) =>
+      (super.noSuchMethod(
         Invocation.method(
           #getPrintUrl,
           [id],
+          {#copyType: copyType},
         ),
         returnValue: _i19.dummyValue<String>(
           this,
           Invocation.method(
             #getPrintUrl,
             [id],
+            {#copyType: copyType},
           ),
         ),
         returnValueForMissingStub: _i19.dummyValue<String>(
@@ -4188,21 +4201,28 @@ class MockBillingService extends _i1.Mock implements _i32.BillingService {
           Invocation.method(
             #getPrintUrl,
             [id],
+            {#copyType: copyType},
           ),
         ),
       ) as String);
 
   @override
-  String getInvoiceHtmlUrl(int? id) => (super.noSuchMethod(
+  String getInvoiceHtmlUrl(
+    int? id, {
+    String? copyType,
+  }) =>
+      (super.noSuchMethod(
         Invocation.method(
           #getInvoiceHtmlUrl,
           [id],
+          {#copyType: copyType},
         ),
         returnValue: _i19.dummyValue<String>(
           this,
           Invocation.method(
             #getInvoiceHtmlUrl,
             [id],
+            {#copyType: copyType},
           ),
         ),
         returnValueForMissingStub: _i19.dummyValue<String>(
@@ -4210,21 +4230,28 @@ class MockBillingService extends _i1.Mock implements _i32.BillingService {
           Invocation.method(
             #getInvoiceHtmlUrl,
             [id],
+            {#copyType: copyType},
           ),
         ),
       ) as String);
 
   @override
-  String getPublicInvoiceHtmlUrl(int? id) => (super.noSuchMethod(
+  String getPublicInvoiceHtmlUrl(
+    int? id, {
+    String? copyType,
+  }) =>
+      (super.noSuchMethod(
         Invocation.method(
           #getPublicInvoiceHtmlUrl,
           [id],
+          {#copyType: copyType},
         ),
         returnValue: _i19.dummyValue<String>(
           this,
           Invocation.method(
             #getPublicInvoiceHtmlUrl,
             [id],
+            {#copyType: copyType},
           ),
         ),
         returnValueForMissingStub: _i19.dummyValue<String>(
@@ -4232,15 +4259,21 @@ class MockBillingService extends _i1.Mock implements _i32.BillingService {
           Invocation.method(
             #getPublicInvoiceHtmlUrl,
             [id],
+            {#copyType: copyType},
           ),
         ),
       ) as String);
 
   @override
-  _i21.Future<_i33.Uint8List> downloadPdfBytes(int? id) => (super.noSuchMethod(
+  _i21.Future<_i33.Uint8List> downloadPdfBytes(
+    int? id, {
+    String? copyType,
+  }) =>
+      (super.noSuchMethod(
         Invocation.method(
           #downloadPdfBytes,
           [id],
+          {#copyType: copyType},
         ),
         returnValue: _i21.Future<_i33.Uint8List>.value(_i33.Uint8List(0)),
         returnValueForMissingStub:

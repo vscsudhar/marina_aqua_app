@@ -185,32 +185,52 @@ class BillingService {
   }
 
   /// Get direct PDF download URL
-  String getPdfUrl(int id) {
-    return '${_apiService.client.options.baseUrl}/invoices/$id/pdf';
+  String getPdfUrl(int id, {String? copyType}) {
+    final base = '${_apiService.client.options.baseUrl}/invoices/$id/pdf';
+    if (copyType != null && copyType.isNotEmpty) {
+      return '$base?copy_type=${Uri.encodeComponent(copyType)}';
+    }
+    return base;
   }
 
   /// Get direct Print preview URL
-  String getPrintUrl(int id) {
-    return '${_apiService.client.options.baseUrl}/invoices/$id/print';
+  String getPrintUrl(int id, {String? copyType}) {
+    final base = '${_apiService.client.options.baseUrl}/invoices/$id/print';
+    if (copyType != null && copyType.isNotEmpty) {
+      return '$base?copy_type=${Uri.encodeComponent(copyType)}';
+    }
+    return base;
   }
 
   /// Get direct HTML view URL (accessible directly by any browser tab)
-  String getInvoiceHtmlUrl(int id) {
+  String getInvoiceHtmlUrl(int id, {String? copyType}) {
     if (id <= 0) return '';
     final base = _apiService.client.options.baseUrl;
     final root = base.replaceAll(RegExp(r'/api/v1/?$'), '');
-    return '$root/invoices/$id';
+    final url = '$root/invoices/$id';
+    if (copyType != null && copyType.isNotEmpty) {
+      return '$url?copy_type=${Uri.encodeComponent(copyType)}';
+    }
+    return url;
   }
 
   /// Get public HTML view URL under /api/v1
-  String getPublicInvoiceHtmlUrl(int id) {
-    return '${_apiService.client.options.baseUrl}/public/invoices/$id/html';
+  String getPublicInvoiceHtmlUrl(int id, {String? copyType}) {
+    final url =
+        '${_apiService.client.options.baseUrl}/public/invoices/$id/html';
+    if (copyType != null && copyType.isNotEmpty) {
+      return '$url?copy_type=${Uri.encodeComponent(copyType)}';
+    }
+    return url;
   }
 
   /// Download PDF raw bytes with auth header
-  Future<Uint8List> downloadPdfBytes(int id) async {
+  Future<Uint8List> downloadPdfBytes(int id, {String? copyType}) async {
     final response = await _apiService.client.get(
       '/invoices/$id/pdf',
+      queryParameters: {
+        if (copyType != null && copyType.isNotEmpty) 'copy_type': copyType,
+      },
       options: Options(responseType: ResponseType.bytes),
     );
     final data = response.data;

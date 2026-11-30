@@ -476,6 +476,7 @@ class InvoiceModel {
   final String? terms;
   final bool showBankDetails;
   final bool showContactNumber;
+  final String copyType;
   final int itemsCount;
   final List<InvoiceItemModel> items;
   final List<InvoicePaymentModel> payments;
@@ -532,6 +533,7 @@ class InvoiceModel {
     this.terms,
     this.showBankDetails = false,
     this.showContactNumber = true,
+    this.copyType = 'original',
     this.itemsCount = 0,
     this.items = const [],
     this.payments = const [],
@@ -641,6 +643,7 @@ class InvoiceModel {
           json['show_contact_number'] == true ||
           json['show_contact_number'] == 1 ||
           json['show_contact_number'] == '1',
+      copyType: _normalizeCopyType(json['copy_type']?.toString()),
       itemsCount: json['items_count'] is int ? json['items_count'] : 0,
       items: (json['items'] as List?)
               ?.map((item) =>
@@ -665,6 +668,13 @@ class InvoiceModel {
       pdfUrl: json['pdf_url'] as String?,
       printUrl: json['print_url'] as String?,
     );
+  }
+
+  static String _normalizeCopyType(String? raw) {
+    final v = (raw ?? 'original').trim().toLowerCase();
+    if (v.contains('duplicate')) return 'duplicate';
+    if (v.contains('triplicate')) return 'triplicate';
+    return 'original';
   }
 }
 

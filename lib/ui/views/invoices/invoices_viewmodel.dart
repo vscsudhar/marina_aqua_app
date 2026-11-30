@@ -290,14 +290,14 @@ class InvoicesViewModel extends ReactiveViewModel {
   }
 
   /// Open live HTML invoice rendered by backend URL in browser
-  void openInvoiceInBrowser(int id) {
+  void openInvoiceInBrowser(int id, {String? copyType}) {
     if (!SubscriptionGuard.checkAccess()) return;
     if (id <= 0) {
       _errorMessage = 'Invalid invoice ID for HTML view.';
       notifyListeners();
       return;
     }
-    final url = _billingService.getInvoiceHtmlUrl(id);
+    final url = _billingService.getInvoiceHtmlUrl(id, copyType: copyType);
     if (url.isNotEmpty) {
       _exportPrintService.openUrlInBrowser(url);
     }
@@ -395,10 +395,22 @@ class InvoicesViewModel extends ReactiveViewModel {
     }
   }
 
+  String _resolveCopyTypeSlug(
+      InvoiceModel invoice, List<String>? copyTitles, String? copyLabelName) {
+    final raw = (copyTitles != null && copyTitles.isNotEmpty)
+        ? copyTitles.first.toLowerCase()
+        : (copyLabelName ?? invoice.copyType).toLowerCase();
+    if (raw.contains('duplicate')) return 'duplicate';
+    if (raw.contains('triplicate')) return 'triplicate';
+    if (raw.contains('original')) return 'original';
+    return invoice.copyType;
+  }
+
   Future<void> downloadInvoicePdf(
     InvoiceModel invoice, {
     List<String>? copyTitles,
     String? copyLabelName,
+    String? copyType,
   }) async {
     if (!SubscriptionGuard.checkAccess()) return;
     _isDownloadingPdf = true;
@@ -406,46 +418,24 @@ class InvoicesViewModel extends ReactiveViewModel {
     notifyListeners();
 
     try {
+      final copySlug = (copyType != null && copyType.isNotEmpty)
+          ? copyType
+          : _resolveCopyTypeSlug(invoice, copyTitles, copyLabelName);
+      final bytes = await _billingService.downloadPdfBytes(invoice.id,
+          copyType: copySlug);
       final safeInvoiceNo =
           invoice.invoiceNo.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
       final effectiveCopyName =
           (copyLabelName != null && copyLabelName.isNotEmpty)
               ? copyLabelName.replaceAll(' ', '_')
-              : 'Original_Copy';
+              : '${copySlug[0].toUpperCase()}${copySlug.substring(1)}_Copy';
       final filename = 'Invoice_${safeInvoiceNo}_$effectiveCopyName.pdf';
 
-      final effectiveTitles = copyTitles ??
-          [
-            invoice.isWithoutGst
-                ? 'ORIGINAL FOR CUSTOMER'
-                : 'ORIGINAL FOR RECIPIENT'
-          ];
-
-      final bytes = await _exportPrintService.generateInvoiceMultiCopyPdf(
-        invoice,
-        effectiveTitles,
-        companySettings,
-      );
       _exportPrintService.downloadBytes(
           bytes, filename, ExportPrintService.mimePdf);
       _successMessage = 'Invoice PDF downloaded ($filename).';
     } catch (e) {
-      // Fallback to backend download if client generation had an issue
-      try {
-        final bytes = await _billingService.downloadPdfBytes(invoice.id);
-        final safeInvoiceNo =
-            invoice.invoiceNo.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
-        final effectiveCopyName =
-            (copyLabelName != null && copyLabelName.isNotEmpty)
-                ? copyLabelName.replaceAll(' ', '_')
-                : 'Original_Copy';
-        final filename = 'Invoice_${safeInvoiceNo}_$effectiveCopyName.pdf';
-        _exportPrintService.downloadBytes(
-            bytes, filename, ExportPrintService.mimePdf);
-        _successMessage = 'Invoice PDF downloaded ($filename).';
-      } catch (err) {
-        _errorMessage = 'PDF download failed: ${err.toString()}';
-      }
+      _errorMessage = 'PDF download failed: ${e.toString()}';
     } finally {
       _isDownloadingPdf = false;
       notifyListeners();
@@ -456,6 +446,7 @@ class InvoicesViewModel extends ReactiveViewModel {
     InvoiceModel invoice, {
     List<String>? copyTitles,
     String? copyLabelName,
+    String? copyType,
   }) async {
     if (!SubscriptionGuard.checkAccess()) return;
     _isDownloadingPdf = true;
@@ -463,18 +454,11 @@ class InvoicesViewModel extends ReactiveViewModel {
     notifyListeners();
 
     try {
-      final effectiveTitles = copyTitles ??
-          [
-            invoice.isWithoutGst
-                ? 'ORIGINAL FOR CUSTOMER'
-                : 'ORIGINAL FOR RECIPIENT'
-          ];
-
-      final bytes = await _exportPrintService.generateInvoiceMultiCopyPdf(
-        invoice,
-        effectiveTitles,
-        companySettings,
-      );
+      final copySlug = (copyType != null && copyType.isNotEmpty)
+          ? copyType
+          : _resolveCopyTypeSlug(invoice, copyTitles, copyLabelName);
+      final bytes = await _billingService.downloadPdfBytes(invoice.id,
+          copyType: copySlug);
       await _exportPrintService.printPdfBytes(
         bytes,
         title:
@@ -483,16 +467,7 @@ class InvoicesViewModel extends ReactiveViewModel {
       _successMessage =
           'Print preview launched for invoice ${invoice.invoiceNo}.';
     } catch (e) {
-      // Fallback to backend download if client generation had an issue
-      try {
-        final bytes = await _billingService.downloadPdfBytes(invoice.id);
-        await _exportPrintService.printPdfBytes(bytes,
-            title: 'Invoice ${invoice.invoiceNo}');
-        _successMessage =
-            'Print preview launched for invoice ${invoice.invoiceNo}.';
-      } catch (err) {
-        _errorMessage = 'Print invoice failed: ${err.toString()}';
-      }
+      _errorMessage = 'Print invoice failed: ${e.toString()}';
     } finally {
       _isDownloadingPdf = false;
       notifyListeners();

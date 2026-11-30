@@ -1101,6 +1101,7 @@ class InvoicesView extends StackedView<InvoicesViewModel> {
         invoice,
         copyTitles: option.copyTitles,
         copyLabelName: option.fileSuffix,
+        copyType: option.copyTypeSlug,
       );
     }
   }
@@ -1121,6 +1122,7 @@ class InvoicesView extends StackedView<InvoicesViewModel> {
         invoice,
         copyTitles: option.copyTitles,
         copyLabelName: option.fileSuffix,
+        copyType: option.copyTypeSlug,
       );
     }
   }
@@ -1142,7 +1144,8 @@ class InvoicesView extends StackedView<InvoicesViewModel> {
         },
         onOpenBrowser: () {
           if (!SubscriptionGuard.checkAccess(context)) return;
-          viewModel.openInvoiceInBrowser(invoice.id);
+          viewModel.openInvoiceInBrowser(invoice.id,
+              copyType: invoice.copyType);
         },
         onFinalize: invoice.isDraft
             ? () {

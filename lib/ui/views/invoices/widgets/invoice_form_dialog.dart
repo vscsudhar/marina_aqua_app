@@ -235,6 +235,7 @@ class _InvoiceFormDialogState extends State<InvoiceFormDialog> {
   List<AdditionalTaxEntry> _additionalTaxes = [];
   bool _showBankDetails = false;
   bool _showContactNumber = true;
+  String _copyType = 'original';
 
   late String _gstMode; // 'with_gst' | 'without_gst'
   late String _invoiceType;
@@ -407,6 +408,7 @@ class _InvoiceFormDialogState extends State<InvoiceFormDialog> {
               : widget.companySettings.invoiceFooterNotes;
       _showBankDetails = inv.showBankDetails;
       _showContactNumber = inv.showContactNumber;
+      _copyType = inv.copyType;
 
       _rows = inv.items.map((it) {
         final prod = widget.products.cast<ProductModel?>().firstWhere(
@@ -452,6 +454,7 @@ class _InvoiceFormDialogState extends State<InvoiceFormDialog> {
       _additionalTaxes = [];
       _showBankDetails = false;
       _showContactNumber = widget.companySettings.showPhoneOnInvoice;
+      _copyType = 'original';
       _termsController.text = widget.companySettings.invoiceFooterNotes;
       _loadNextInvoiceNo();
 
@@ -979,6 +982,7 @@ class _InvoiceFormDialogState extends State<InvoiceFormDialog> {
                 : null),
         'show_bank_details': _isWithoutGst ? _showBankDetails : false,
         'show_contact_number': _showContactNumber,
+        'copy_type': _copyType,
         'status': isFinal ? 'finalized' : 'draft',
         'is_final': isFinal,
         'items': itemsPayload,
@@ -1594,6 +1598,50 @@ class _InvoiceFormDialogState extends State<InvoiceFormDialog> {
               borderRadius: BorderRadius.circular(10),
               border: Border.all(color: kcBorderColor),
             ),
+            child: DropdownButtonFormField<String>(
+              initialValue: _copyType,
+              isExpanded: true,
+              decoration: InputDecoration(
+                labelText: 'Invoice Copy Type',
+                labelStyle: GoogleFonts.inter(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: kcDeepNavy,
+                ),
+                border: const OutlineInputBorder(),
+                isDense: true,
+                filled: true,
+                fillColor: Colors.white,
+              ),
+              items: const [
+                DropdownMenuItem<String>(
+                  value: 'original',
+                  child: Text('Original for Buyer'),
+                ),
+                DropdownMenuItem<String>(
+                  value: 'duplicate',
+                  child: Text('Duplicate for Transporter'),
+                ),
+                DropdownMenuItem<String>(
+                  value: 'triplicate',
+                  child: Text('Triplicate for Supplier'),
+                ),
+              ],
+              onChanged: (val) {
+                if (val != null) {
+                  setState(() => _copyType = val);
+                }
+              },
+            ),
+          ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: kcVeryLightGrey,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: kcBorderColor),
+            ),
             child: Row(
               children: [
                 Checkbox(
@@ -1626,6 +1674,45 @@ class _InvoiceFormDialogState extends State<InvoiceFormDialog> {
                 ),
               ],
             ),
+          ),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<String>(
+            initialValue: _copyType,
+            isExpanded: true,
+            decoration: InputDecoration(
+              labelText: 'Invoice Copy Type',
+              prefixIcon: const Icon(Icons.copy_all_rounded,
+                  size: 18, color: kcPrimaryColor),
+              filled: true,
+              fillColor: kcVeryLightGrey,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: const BorderSide(color: kcBorderColor),
+              ),
+              isDense: true,
+            ),
+            items: const [
+              DropdownMenuItem(
+                value: 'original',
+                child:
+                    Text('Original for Buyer', overflow: TextOverflow.ellipsis),
+              ),
+              DropdownMenuItem(
+                value: 'duplicate',
+                child: Text('Duplicate for Transporter',
+                    overflow: TextOverflow.ellipsis),
+              ),
+              DropdownMenuItem(
+                value: 'triplicate',
+                child: Text('Triplicate for Supplier',
+                    overflow: TextOverflow.ellipsis),
+              ),
+            ],
+            onChanged: (val) {
+              if (val != null) {
+                setState(() => _copyType = val);
+              }
+            },
           ),
           const Divider(height: 24),
           Row(
