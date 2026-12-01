@@ -52,6 +52,126 @@ class InvoicesViewModel extends ReactiveViewModel {
   List<InvoiceModel> _invoices = [];
   List<InvoiceModel> get invoices => _invoices;
 
+  // Bulk Selection State (persists across pagination until cleared/completed)
+  final Set<int> _selectedInvoiceIds = <int>{};
+  List<int> get selectedInvoiceIds => _selectedInvoiceIds.toList();
+  int get selectedCount => _selectedInvoiceIds.length;
+  bool get hasSelection => _selectedInvoiceIds.isNotEmpty;
+  bool isInvoiceSelected(int id) => _selectedInvoiceIds.contains(id);
+  bool get isAllCurrentPageSelected =>
+      _invoices.isNotEmpty &&
+      _invoices.every((inv) => _selectedInvoiceIds.contains(inv.id));
+
+  void toggleInvoiceSelection(int id) {
+    if (_selectedInvoiceIds.contains(id)) {
+      _selectedInvoiceIds.remove(id);
+    } else {
+      _selectedInvoiceIds.add(id);
+    }
+    notifyListeners();
+  }
+
+  void toggleSelectAllCurrentPage() {
+    if (isAllCurrentPageSelected) {
+      for (final inv in _invoices) {
+        _selectedInvoiceIds.remove(inv.id);
+      }
+    } else {
+      for (final inv in _invoices) {
+        _selectedInvoiceIds.add(inv.id);
+      }
+    }
+    notifyListeners();
+  }
+
+  void clearSelection() {
+    if (_selectedInvoiceIds.isEmpty) return;
+    _selectedInvoiceIds.clear();
+    notifyListeners();
+  }
+
+  Future<void> bulkDeleteSelected() async {
+    if (!SubscriptionGuard.checkAccess() || _selectedInvoiceIds.isEmpty) return;
+    _isDownloadingPdf = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final res = await _billingService
+          .bulkDeleteInvoices(_selectedInvoiceIds.toList());
+      final deletedCount = (res['deleted_count'] as num?)?.toInt() ?? 0;
+      final failed = res['failed'] as List? ?? [];
+      _selectedInvoiceIds.clear();
+      await loadInvoices();
+      if (failed.isEmpty) {
+        _successMessage = '$deletedCount invoice(s) deleted successfully.';
+      } else {
+        _successMessage =
+            '$deletedCount invoice(s) deleted; ${failed.length} could not be deleted.';
+      }
+    } catch (e) {
+      _errorMessage =
+          'Bulk delete failed: ${e.toString().replaceAll('Exception: ', '')}';
+    } finally {
+      _isDownloadingPdf = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> bulkDownloadSelected({String copyType = 'original'}) async {
+    if (!SubscriptionGuard.checkAccess() || _selectedInvoiceIds.isEmpty) return;
+    _isDownloadingPdf = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final res = await _billingService.bulkDownloadInvoices(
+        _selectedInvoiceIds.toList(),
+        copyType: copyType,
+      );
+      final downloadUrl = res['download_url'] as String? ?? '';
+      if (downloadUrl.isEmpty) {
+        throw Exception('Backend did not return a bulk download URL.');
+      }
+      _exportPrintService.openUrlInBrowser(downloadUrl);
+      _successMessage =
+          'Combined PDF download started (${res['invoice_count'] ?? _selectedInvoiceIds.length} invoices).';
+    } catch (e) {
+      _errorMessage =
+          'Bulk download failed: ${e.toString().replaceAll('Exception: ', '')}';
+    } finally {
+      _isDownloadingPdf = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> bulkPrintSelected({String copyType = 'original'}) async {
+    if (!SubscriptionGuard.checkAccess() || _selectedInvoiceIds.isEmpty) return;
+    _isDownloadingPdf = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final res = await _billingService.bulkPrintInvoices(
+        _selectedInvoiceIds.toList(),
+        copyType: copyType,
+      );
+      final printUrl = res['print_url'] as String? ?? '';
+      if (printUrl.isEmpty) {
+        throw Exception('Backend did not return a bulk print URL.');
+      }
+      _exportPrintService.openUrlInBrowser(printUrl);
+      _successMessage =
+          'A4 bulk print opened (${res['invoice_count'] ?? _selectedInvoiceIds.length} invoices).';
+    } catch (e) {
+      _errorMessage =
+          'Bulk print failed: ${e.toString().replaceAll('Exception: ', '')}';
+    } finally {
+      _isDownloadingPdf = false;
+      notifyListeners();
+    }
+  }
+
   @override
   List<ListenableServiceMixin> get listenableServices =>
       [_settingsService, _authService];

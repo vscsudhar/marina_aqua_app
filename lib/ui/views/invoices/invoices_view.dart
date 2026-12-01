@@ -181,6 +181,11 @@ class InvoicesView extends StackedView<InvoicesViewModel> {
                   // Search & Filters Bar
                   _buildFiltersBar(context, viewModel, isDesktop),
 
+                  if (viewModel.hasSelection) ...[
+                    const SizedBox(height: 12),
+                    _buildBulkActionBar(context, viewModel),
+                  ],
+
                   const SizedBox(height: 16),
 
                   // Invoices Data Table
@@ -550,6 +555,13 @@ class InvoicesView extends StackedView<InvoicesViewModel> {
               dataRowMinHeight: 56,
               dataRowMaxHeight: 64,
               columns: [
+                DataColumn(
+                  label: Checkbox(
+                    value: viewModel.isAllCurrentPageSelected,
+                    onChanged: (_) => viewModel.toggleSelectAllCurrentPage(),
+                    activeColor: kcPrimaryColor,
+                  ),
+                ),
                 const DataColumn(
                     label: Text('Invoice # / Date',
                         style: TextStyle(fontWeight: FontWeight.w700))),
@@ -574,8 +586,18 @@ class InvoicesView extends StackedView<InvoicesViewModel> {
                         style: TextStyle(fontWeight: FontWeight.w700))),
               ],
               rows: viewModel.invoices.map((inv) {
+                final isSelected = viewModel.isInvoiceSelected(inv.id);
                 return DataRow(
+                  selected: isSelected,
                   cells: [
+                    DataCell(
+                      Checkbox(
+                        value: isSelected,
+                        onChanged: (_) =>
+                            viewModel.toggleInvoiceSelection(inv.id),
+                        activeColor: kcPrimaryColor,
+                      ),
+                    ),
                     // Col 0: Invoice # & Date
                     DataCell(
                       Column(
@@ -1124,6 +1146,158 @@ class InvoicesView extends StackedView<InvoicesViewModel> {
         copyLabelName: option.fileSuffix,
         copyType: option.copyTypeSlug,
       );
+    }
+  }
+
+  Widget _buildBulkActionBar(
+      BuildContext context, InvoicesViewModel viewModel) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      decoration: BoxDecoration(
+        color: kcPrimaryColor.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: kcPrimaryColor.withValues(alpha: 0.3)),
+      ),
+      child: Wrap(
+        spacing: 12,
+        runSpacing: 8,
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.check_box_rounded,
+                  color: kcPrimaryDark, size: 20),
+              const SizedBox(width: 8),
+              Text(
+                '${viewModel.selectedCount} invoice${viewModel.selectedCount == 1 ? '' : 's'} selected',
+                style: GoogleFonts.inter(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: kcPrimaryDark,
+                ),
+              ),
+              const SizedBox(width: 8),
+              TextButton(
+                onPressed: viewModel.clearSelection,
+                child: const Text('Clear'),
+              ),
+            ],
+          ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              ElevatedButton.icon(
+                onPressed: viewModel.isDownloadingPdf
+                    ? null
+                    : () => _handleBulkDownload(context, viewModel),
+                icon: const Icon(Icons.download_rounded,
+                    size: 16, color: Colors.white),
+                label: const Text('Download PDF',
+                    style: TextStyle(color: Colors.white)),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: kcPrimaryColor,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                ),
+              ),
+              ElevatedButton.icon(
+                onPressed: viewModel.isDownloadingPdf
+                    ? null
+                    : () => _handleBulkPrint(context, viewModel),
+                icon: const Icon(Icons.print_rounded,
+                    size: 16, color: Colors.white),
+                label: const Text('Print A4',
+                    style: TextStyle(color: Colors.white)),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: kcDeepNavy,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                ),
+              ),
+              ElevatedButton.icon(
+                onPressed: viewModel.isDownloadingPdf
+                    ? null
+                    : () => _confirmBulkDelete(context, viewModel),
+                icon: const Icon(Icons.delete_outline_rounded,
+                    size: 16, color: Colors.white),
+                label:
+                    const Text('Delete', style: TextStyle(color: Colors.white)),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: kcErrorColor,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _handleBulkDownload(
+      BuildContext context, InvoicesViewModel viewModel) async {
+    if (!SubscriptionGuard.checkAccess(context)) return;
+    final refInvoice = viewModel.invoices.firstWhere(
+      (inv) => viewModel.isInvoiceSelected(inv.id),
+      orElse: () => viewModel.invoices.first,
+    );
+    final option = await InvoiceCopyOptionsDialog.show(
+      context,
+      invoice: refInvoice,
+      isPrint: false,
+    );
+    if (option != null) {
+      await viewModel.bulkDownloadSelected(copyType: option.copyTypeSlug);
+    }
+  }
+
+  Future<void> _handleBulkPrint(
+      BuildContext context, InvoicesViewModel viewModel) async {
+    if (!SubscriptionGuard.checkAccess(context)) return;
+    final refInvoice = viewModel.invoices.firstWhere(
+      (inv) => viewModel.isInvoiceSelected(inv.id),
+      orElse: () => viewModel.invoices.first,
+    );
+    final option = await InvoiceCopyOptionsDialog.show(
+      context,
+      invoice: refInvoice,
+      isPrint: true,
+    );
+    if (option != null) {
+      await viewModel.bulkPrintSelected(copyType: option.copyTypeSlug);
+    }
+  }
+
+  Future<void> _confirmBulkDelete(
+      BuildContext context, InvoicesViewModel viewModel) async {
+    if (!SubscriptionGuard.checkAccess(context)) return;
+    final count = viewModel.selectedCount;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Confirm Bulk Delete'),
+        content: Text(
+          'Are you sure you want to permanently delete $count selected invoice${count == 1 ? '' : 's'}? This action cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: kcErrorColor),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Delete', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await viewModel.bulkDeleteSelected();
     }
   }
 

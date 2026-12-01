@@ -4296,6 +4296,53 @@ class MockBillingService extends _i1.Mock implements _i32.BillingService {
         returnValueForMissingStub:
             _i21.Future<Map<String, dynamic>>.value(<String, dynamic>{}),
       ) as _i21.Future<Map<String, dynamic>>);
+
+  @override
+  _i21.Future<Map<String, dynamic>> bulkDeleteInvoices(List<int>? invoiceIds) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #bulkDeleteInvoices,
+          [invoiceIds],
+        ),
+        returnValue:
+            _i21.Future<Map<String, dynamic>>.value(<String, dynamic>{}),
+        returnValueForMissingStub:
+            _i21.Future<Map<String, dynamic>>.value(<String, dynamic>{}),
+      ) as _i21.Future<Map<String, dynamic>>);
+
+  @override
+  _i21.Future<Map<String, dynamic>> bulkDownloadInvoices(
+    List<int>? invoiceIds, {
+    String? copyType = 'original',
+  }) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #bulkDownloadInvoices,
+          [invoiceIds],
+          {#copyType: copyType},
+        ),
+        returnValue:
+            _i21.Future<Map<String, dynamic>>.value(<String, dynamic>{}),
+        returnValueForMissingStub:
+            _i21.Future<Map<String, dynamic>>.value(<String, dynamic>{}),
+      ) as _i21.Future<Map<String, dynamic>>);
+
+  @override
+  _i21.Future<Map<String, dynamic>> bulkPrintInvoices(
+    List<int>? invoiceIds, {
+    String? copyType = 'original',
+  }) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #bulkPrintInvoices,
+          [invoiceIds],
+          {#copyType: copyType},
+        ),
+        returnValue:
+            _i21.Future<Map<String, dynamic>>.value(<String, dynamic>{}),
+        returnValueForMissingStub:
+            _i21.Future<Map<String, dynamic>>.value(<String, dynamic>{}),
+      ) as _i21.Future<Map<String, dynamic>>);
 }
 
 /// A class which mocks [SettingsService].

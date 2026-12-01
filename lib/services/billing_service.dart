@@ -252,4 +252,51 @@ class BillingService {
     }
     return {};
   }
+
+  /// Bulk delete selected invoices
+  Future<Map<String, dynamic>> bulkDeleteInvoices(List<int> invoiceIds) async {
+    final response = await _apiService.client.post(
+      '/invoices/bulk-delete',
+      data: {'invoice_ids': invoiceIds},
+    );
+    final data = response.data;
+    if (data is Map<String, dynamic> && data['data'] is Map<String, dynamic>) {
+      return Map<String, dynamic>.from(data['data'] as Map);
+    }
+    return {};
+  }
+
+  /// Bulk generate combined PDF and return temporary signed download_url
+  Future<Map<String, dynamic>> bulkDownloadInvoices(List<int> invoiceIds,
+      {String copyType = 'original'}) async {
+    final response = await _apiService.client.post(
+      '/invoices/bulk-download',
+      data: {
+        'invoice_ids': invoiceIds,
+        'copy_type': copyType,
+      },
+    );
+    final data = response.data;
+    if (data is Map<String, dynamic> && data['data'] is Map<String, dynamic>) {
+      return Map<String, dynamic>.from(data['data'] as Map);
+    }
+    return {};
+  }
+
+  /// Bulk generate combined A4 HTML print URL
+  Future<Map<String, dynamic>> bulkPrintInvoices(List<int> invoiceIds,
+      {String copyType = 'original'}) async {
+    final response = await _apiService.client.post(
+      '/invoices/bulk-print',
+      data: {
+        'invoice_ids': invoiceIds,
+        'copy_type': copyType,
+      },
+    );
+    final data = response.data;
+    if (data is Map<String, dynamic> && data['data'] is Map<String, dynamic>) {
+      return Map<String, dynamic>.from(data['data'] as Map);
+    }
+    return {};
+  }
 }
