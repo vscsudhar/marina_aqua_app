@@ -48,7 +48,13 @@ class DealerService {
             total: itemsList.length,
             lastPage: 1);
 
-    return PaginatedList(items: itemsList, meta: meta);
+    final summary = data['summary'] is Map<String, dynamic>
+        ? data['summary'] as Map<String, dynamic>
+        : (data['summary'] is Map
+            ? Map<String, dynamic>.from(data['summary'])
+            : null);
+
+    return PaginatedList(items: itemsList, meta: meta, summary: summary);
   }
 
   Future<List<DealerModel>> getAllDealers({bool activeOnly = true}) async {

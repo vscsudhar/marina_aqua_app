@@ -34,9 +34,11 @@ class PaginationMeta {
 class PaginatedList<T> {
   final List<T> items;
   final PaginationMeta meta;
+  final Map<String, dynamic>? summary;
 
   const PaginatedList({
     required this.items,
     required this.meta,
+    this.summary,
   });
 }

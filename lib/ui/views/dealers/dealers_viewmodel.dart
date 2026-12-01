@@ -56,10 +56,15 @@ class DealersViewModel extends BaseViewModel {
   String? _errorMessage;
   String? get errorMessage => _errorMessage;
 
-  // KPI Metrics
+  double? _summaryTotalOutstanding;
+  int? _summaryActiveDealers;
+
+  // KPI Metrics (uses company-wide summary from backend so pagination never truncates totals)
   int get totalDealersCount => _dealerMeta.total;
-  int get activeDealersCount => _dealers.where((d) => d.isActive).length;
+  int get activeDealersCount =>
+      _summaryActiveDealers ?? _dealers.where((d) => d.isActive).length;
   double get totalOutstandingBalance =>
+      _summaryTotalOutstanding ??
       _dealers.fold(0.0, (acc, d) => acc + d.currentOutstanding);
 
   void setSelectedTab(int index) {
@@ -116,6 +121,20 @@ class DealersViewModel extends BaseViewModel {
 
       _dealers = items;
       _dealerMeta = res.meta;
+      if (res.summary != null) {
+        final rawOut = res.summary!['total_outstanding_balance'];
+        if (rawOut is num) {
+          _summaryTotalOutstanding = rawOut.toDouble();
+        } else if (rawOut != null) {
+          _summaryTotalOutstanding = double.tryParse(rawOut.toString());
+        }
+        final rawActive = res.summary!['total_active_dealers'];
+        if (rawActive is int) {
+          _summaryActiveDealers = rawActive;
+        } else if (rawActive != null) {
+          _summaryActiveDealers = int.tryParse(rawActive.toString());
+        }
+      }
     } on ApiException catch (e) {
       _errorMessage = e.message;
     } catch (e) {

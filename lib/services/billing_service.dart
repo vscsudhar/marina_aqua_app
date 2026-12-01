@@ -1,6 +1,3 @@
-import 'dart:typed_data';
-
-import 'package:dio/dio.dart';
 import '../app/app.locator.dart';
 import '../models/billing_models.dart';
 import '../models/paginated_response.dart';
@@ -184,6 +181,22 @@ class BillingService {
     await _apiService.client.delete('/invoices/$id');
   }
 
+  /// Fetch temporary signed backend URLs for View HTML, Download PDF, and A4 Print
+  Future<Map<String, dynamic>> getInvoiceUrls(int id,
+      {String? copyType}) async {
+    final response = await _apiService.client.get(
+      '/invoices/$id/urls',
+      queryParameters: {
+        if (copyType != null && copyType.isNotEmpty) 'copy_type': copyType,
+      },
+    );
+    final data = response.data;
+    if (data is Map<String, dynamic> && data['data'] is Map<String, dynamic>) {
+      return Map<String, dynamic>.from(data['data'] as Map);
+    }
+    return {};
+  }
+
   /// Get direct PDF download URL
   String getPdfUrl(int id, {String? copyType}) {
     final base = '${_apiService.client.options.baseUrl}/invoices/$id/pdf';
@@ -224,27 +237,19 @@ class BillingService {
     return url;
   }
 
-  /// Download PDF raw bytes with auth header
-  Future<Uint8List> downloadPdfBytes(int id, {String? copyType}) async {
+  /// Generate invoice PDF on backend and return temporary signed download_url + metadata
+  Future<Map<String, dynamic>> generateInvoiceDownloadUrl(int id,
+      {String? copyType}) async {
     final response = await _apiService.client.get(
-      '/invoices/$id/pdf',
+      '/invoices/$id/download',
       queryParameters: {
         if (copyType != null && copyType.isNotEmpty) 'copy_type': copyType,
       },
-      options: Options(responseType: ResponseType.bytes),
     );
     final data = response.data;
-    if (data is Uint8List) {
-      return data;
-    } else if (data is ByteBuffer) {
-      return data.asUint8List();
-    } else if (data is List<int>) {
-      return Uint8List.fromList(data);
-    } else if (data is List) {
-      return Uint8List.fromList(List<int>.from(data));
-    } else if (data is String) {
-      return Uint8List.fromList(data.codeUnits);
+    if (data is Map<String, dynamic> && data['data'] is Map<String, dynamic>) {
+      return Map<String, dynamic>.from(data['data'] as Map);
     }
-    return Uint8List.fromList((data as List<dynamic>).cast<int>());
+    return {};
   }
 }

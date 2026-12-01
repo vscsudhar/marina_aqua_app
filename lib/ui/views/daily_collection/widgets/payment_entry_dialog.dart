@@ -1785,8 +1785,70 @@ class _PaymentEntryDialogState extends State<PaymentEntryDialog> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(10),
+                      margin: const EdgeInsets.only(bottom: 12),
+                      decoration: BoxDecoration(
+                        color: kcVeryLightGrey,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: kcBorderColor),
+                      ),
+                      child: Column(
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text('Actual Filling Amount:',
+                                  style: GoogleFonts.inter(
+                                      fontSize: 12, color: kcTextSecondary)),
+                              Text(
+                                  currencyFormat.format(_items.fold<double>(
+                                      0.0, (sum, it) => sum + it.lineTotal)),
+                                  style: GoogleFonts.inter(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: kcTextPrimary)),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text('Collected Amount:',
+                                  style: GoogleFonts.inter(
+                                      fontSize: 12, color: kcTextSecondary)),
+                              Text(
+                                  currencyFormat.format(double.tryParse(
+                                          _amountController.text.trim()) ??
+                                      0.0),
+                                  style: GoogleFonts.inter(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: kcTextPrimary)),
+                            ],
+                          ),
+                          const Divider(height: 12, color: kcBorderColor),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text('Extra Amount:',
+                                  style: GoogleFonts.inter(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      color: kcPrimaryDark)),
+                              Text(currencyFormat.format(remainingAmount),
+                                  style: GoogleFonts.inter(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w800,
+                                      color: kcPrimaryDark)),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
                     Text(
-                      'How did the dealer pay the remaining ${currencyFormat.format(remainingAmount)}?',
+                      'Where should the extra ${currencyFormat.format(remainingAmount)} be adjusted?',
                       style: GoogleFonts.inter(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
@@ -2078,8 +2140,12 @@ class _PaymentEntryDialogState extends State<PaymentEntryDialog> {
       _paymentAllocation = alloc;
     }
 
-    // Only refill payments are included in Dealer Ledger (filling) amounts; bottle and others are excluded
-    final bool includeInLedger = _paymentAllocation == 'refill';
+    // Only refill payments are included in Dealer Ledger (filling) amounts; bottle and others are routed separately
+    final double extraAmount = remainingPayment > 0 ? remainingPayment : 0.0;
+    final String extraCategory =
+        _paymentAllocation == 'refill' ? 'filling' : _paymentAllocation;
+    final bool includeInLedger =
+        _items.isNotEmpty ? true : (_paymentAllocation == 'refill');
 
     // If bottle allocation selected, ensure bottle product is added to supply items
     if (_paymentAllocation == 'bottle') {
@@ -2148,6 +2214,13 @@ class _PaymentEntryDialogState extends State<PaymentEntryDialog> {
                 ? _notesController.text.trim()
                 : null),
         'include_in_ledger_amount': includeInLedger,
+        if (extraAmount > 0) ...{
+          'extra_amount': extraAmount,
+          'extra_amount_category': extraCategory,
+          'confirm_extra_adjustment': true,
+          if (_paymentAllocation == 'bottle' && _selectedBottleProduct != null)
+            'bottle_product_id': _selectedBottleProduct!.id,
+        },
         'idempotency_key':
             'COL-${widget.dealer.id}-${DateTime.now().microsecondsSinceEpoch}',
       };
@@ -2183,6 +2256,13 @@ class _PaymentEntryDialogState extends State<PaymentEntryDialog> {
                 ? _notesController.text.trim()
                 : null),
         'include_in_ledger_amount': includeInLedger,
+        if (extraAmount > 0) ...{
+          'extra_amount': extraAmount,
+          'extra_amount_category': extraCategory,
+          'confirm_extra_adjustment': true,
+          if (_paymentAllocation == 'bottle' && _selectedBottleProduct != null)
+            'bottle_product_id': _selectedBottleProduct!.id,
+        },
         'idempotency_key':
             'PAY-${widget.dealer.id}-${DateTime.now().microsecondsSinceEpoch}',
       };

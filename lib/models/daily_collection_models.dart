@@ -166,6 +166,10 @@ class DealerSupplyBasicModel {
   final String supplyNo;
   final double totalAmount;
   final double paidAmount;
+  final double collectedAmount;
+  final double extraAmount;
+  final String? extraAmountCategory;
+  final String ledgerAdjustmentStatus;
   final double outstandingAmount;
   final String paymentStatus;
   final int itemsCount;
@@ -175,6 +179,10 @@ class DealerSupplyBasicModel {
     required this.supplyNo,
     required this.totalAmount,
     required this.paidAmount,
+    this.collectedAmount = 0.0,
+    this.extraAmount = 0.0,
+    this.extraAmountCategory,
+    this.ledgerAdjustmentStatus = 'none',
     required this.outstandingAmount,
     required this.paymentStatus,
     required this.itemsCount,
@@ -186,6 +194,13 @@ class DealerSupplyBasicModel {
       supplyNo: json['supply_no'] ?? '',
       totalAmount: (json['total_amount'] as num?)?.toDouble() ?? 0.0,
       paidAmount: (json['paid_amount'] as num?)?.toDouble() ?? 0.0,
+      collectedAmount: (json['collected_amount'] as num?)?.toDouble() ??
+          (json['paid_amount'] as num?)?.toDouble() ??
+          0.0,
+      extraAmount: (json['extra_amount'] as num?)?.toDouble() ?? 0.0,
+      extraAmountCategory: json['extra_amount_category'] as String?,
+      ledgerAdjustmentStatus:
+          (json['ledger_adjustment_status'] as String?) ?? 'none',
       outstandingAmount:
           (json['outstanding_amount'] as num?)?.toDouble() ?? 0.0,
       paymentStatus: json['payment_status'] ?? 'unpaid',
@@ -209,6 +224,10 @@ class DealerSupplyModel {
   final double adjustmentAmount;
   final double totalAmount;
   final double paidAmount;
+  final double collectedAmount;
+  final double extraAmount;
+  final String? extraAmountCategory;
+  final String ledgerAdjustmentStatus;
   final double outstandingAmount;
   final String paymentStatus;
   final String status;
@@ -235,6 +254,10 @@ class DealerSupplyModel {
     required this.adjustmentAmount,
     required this.totalAmount,
     required this.paidAmount,
+    this.collectedAmount = 0.0,
+    this.extraAmount = 0.0,
+    this.extraAmountCategory,
+    this.ledgerAdjustmentStatus = 'none',
     required this.outstandingAmount,
     required this.paymentStatus,
     required this.status,
@@ -277,6 +300,13 @@ class DealerSupplyModel {
       adjustmentAmount: (json['adjustment_amount'] as num?)?.toDouble() ?? 0.0,
       totalAmount: (json['total_amount'] as num?)?.toDouble() ?? 0.0,
       paidAmount: (json['paid_amount'] as num?)?.toDouble() ?? 0.0,
+      collectedAmount: (json['collected_amount'] as num?)?.toDouble() ??
+          (json['paid_amount'] as num?)?.toDouble() ??
+          0.0,
+      extraAmount: (json['extra_amount'] as num?)?.toDouble() ?? 0.0,
+      extraAmountCategory: json['extra_amount_category'] as String?,
+      ledgerAdjustmentStatus:
+          (json['ledger_adjustment_status'] as String?) ?? 'none',
       outstandingAmount:
           (json['outstanding_amount'] as num?)?.toDouble() ?? 0.0,
       paymentStatus: json['payment_status'] ?? 'unpaid',
@@ -446,6 +476,9 @@ class DealerPaymentModel {
   final String? supplyNo;
   final String paymentDate;
   final double amount;
+  final double extraAmount;
+  final String? extraAmountCategory;
+  final String ledgerAdjustmentStatus;
   final String paymentMethod;
   final String? referenceNo;
   final String status;
@@ -466,6 +499,9 @@ class DealerPaymentModel {
     this.supplyNo,
     required this.paymentDate,
     required this.amount,
+    this.extraAmount = 0.0,
+    this.extraAmountCategory,
+    this.ledgerAdjustmentStatus = 'none',
     required this.paymentMethod,
     this.referenceNo,
     required this.status,
@@ -495,6 +531,10 @@ class DealerPaymentModel {
       supplyNo: json['supply_no'],
       paymentDate: json['payment_date'] ?? '',
       amount: (json['amount'] as num?)?.toDouble() ?? 0.0,
+      extraAmount: (json['extra_amount'] as num?)?.toDouble() ?? 0.0,
+      extraAmountCategory: json['extra_amount_category'] as String?,
+      ledgerAdjustmentStatus:
+          (json['ledger_adjustment_status'] as String?) ?? 'none',
       paymentMethod: json['payment_method'] ?? 'cash',
       referenceNo: json['reference_no'],
       status: json['status'] ?? 'completed',

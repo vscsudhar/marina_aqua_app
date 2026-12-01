@@ -289,17 +289,27 @@ class InvoicesViewModel extends ReactiveViewModel {
     }
   }
 
-  /// Open live HTML invoice rendered by backend URL in browser
-  void openInvoiceInBrowser(int id, {String? copyType}) {
+  /// Open live HTML invoice rendered by backend signed URL in browser
+  Future<void> openInvoiceInBrowser(int id, {String? copyType}) async {
     if (!SubscriptionGuard.checkAccess()) return;
     if (id <= 0) {
       _errorMessage = 'Invalid invoice ID for HTML view.';
       notifyListeners();
       return;
     }
-    final url = _billingService.getInvoiceHtmlUrl(id, copyType: copyType);
-    if (url.isNotEmpty) {
-      _exportPrintService.openUrlInBrowser(url);
+    try {
+      final urls = await _billingService.getInvoiceUrls(id, copyType: copyType);
+      final url = urls['view_url'] as String? ?? '';
+      if (url.isNotEmpty) {
+        _exportPrintService.openUrlInBrowser(url);
+      } else {
+        _errorMessage = 'Unable to resolve invoice HTML view URL.';
+        notifyListeners();
+      }
+    } catch (e) {
+      _errorMessage =
+          'Failed to open invoice HTML: ${e.toString().replaceAll('Exception: ', '')}';
+      notifyListeners();
     }
   }
 
@@ -421,19 +431,17 @@ class InvoicesViewModel extends ReactiveViewModel {
       final copySlug = (copyType != null && copyType.isNotEmpty)
           ? copyType
           : _resolveCopyTypeSlug(invoice, copyTitles, copyLabelName);
-      final bytes = await _billingService.downloadPdfBytes(invoice.id,
-          copyType: copySlug);
-      final safeInvoiceNo =
-          invoice.invoiceNo.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
-      final effectiveCopyName =
-          (copyLabelName != null && copyLabelName.isNotEmpty)
-              ? copyLabelName.replaceAll(' ', '_')
-              : '${copySlug[0].toUpperCase()}${copySlug.substring(1)}_Copy';
-      final filename = 'Invoice_${safeInvoiceNo}_$effectiveCopyName.pdf';
-
-      _exportPrintService.downloadBytes(
-          bytes, filename, ExportPrintService.mimePdf);
-      _successMessage = 'Invoice PDF downloaded ($filename).';
+      final res = await _billingService.generateInvoiceDownloadUrl(
+        invoice.id,
+        copyType: copySlug,
+      );
+      final downloadUrl = res['download_url'] as String? ?? '';
+      if (downloadUrl.isEmpty) {
+        throw Exception('Backend did not return a download_url.');
+      }
+      _exportPrintService.openUrlInBrowser(downloadUrl);
+      _successMessage =
+          'Invoice PDF download started (${res['filename'] ?? invoice.invoiceNo}).';
     } catch (e) {
       _errorMessage = 'PDF download failed: ${e.toString()}';
     } finally {
@@ -457,15 +465,16 @@ class InvoicesViewModel extends ReactiveViewModel {
       final copySlug = (copyType != null && copyType.isNotEmpty)
           ? copyType
           : _resolveCopyTypeSlug(invoice, copyTitles, copyLabelName);
-      final bytes = await _billingService.downloadPdfBytes(invoice.id,
-          copyType: copySlug);
-      await _exportPrintService.printPdfBytes(
-        bytes,
-        title:
-            'Invoice ${invoice.invoiceNo}${copyLabelName != null ? " ($copyLabelName)" : ""}',
-      );
+      final urls =
+          await _billingService.getInvoiceUrls(invoice.id, copyType: copySlug);
+      final printUrl =
+          urls['print_url'] as String? ?? urls['view_url'] as String? ?? '';
+      if (printUrl.isEmpty) {
+        throw Exception('Backend print URL not available.');
+      }
+      _exportPrintService.openUrlInBrowser(printUrl);
       _successMessage =
-          'Print preview launched for invoice ${invoice.invoiceNo}.';
+          'A4 print view opened for invoice ${invoice.invoiceNo}.';
     } catch (e) {
       _errorMessage = 'Print invoice failed: ${e.toString()}';
     } finally {

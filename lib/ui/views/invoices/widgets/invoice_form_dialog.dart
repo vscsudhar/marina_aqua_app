@@ -124,14 +124,10 @@ class InvoiceItemRow {
       sgstRate = 0.0;
       cgstRate = 0.0;
       igstRate = 0.0;
-    } else if (isIgst && selectedIgstRate > 0) {
-      igstRate = selectedIgstRate;
+    } else if (isIgst) {
+      igstRate = p.taxRate;
       sgstRate = 0.0;
       cgstRate = 0.0;
-    } else if (selectedGstRate > 0) {
-      sgstRate = selectedGstRate / 2.0;
-      cgstRate = selectedGstRate / 2.0;
-      igstRate = 0.0;
     } else {
       final r = p.taxRate;
       sgstRate = r / 2.0;
@@ -636,12 +632,40 @@ class _InvoiceFormDialogState extends State<InvoiceFormDialog> {
     });
   }
 
+  void _reapplyTreatmentToRows() {
+    setState(() {
+      for (final r in _rows) {
+        if (_isWithoutGst) {
+          r.sgstRate = 0.0;
+          r.cgstRate = 0.0;
+          r.igstRate = 0.0;
+        } else {
+          final baseRate = r.taxRate > 0
+              ? r.taxRate
+              : (r.product?.taxRate ??
+                  (_activeTaxTreatment == 'igst'
+                      ? _selectedIgstRate
+                      : _selectedGstRate));
+          if (_activeTaxTreatment == 'igst') {
+            r.igstRate = baseRate;
+            r.sgstRate = 0.0;
+            r.cgstRate = 0.0;
+          } else {
+            r.sgstRate = baseRate / 2.0;
+            r.cgstRate = baseRate / 2.0;
+            r.igstRate = 0.0;
+          }
+        }
+      }
+    });
+  }
+
   void _setGstMode(String mode) {
     if (_gstMode == mode) return;
     setState(() {
       _gstMode = mode;
       _invoiceType = mode == 'without_gst' ? 'without_gst' : 'with_gst';
-      _applyTaxRatesToAllRows();
+      _reapplyTreatmentToRows();
     });
   }
 
@@ -667,7 +691,7 @@ class _InvoiceFormDialogState extends State<InvoiceFormDialog> {
     if (_activeTaxTreatment == treatment) return;
     setState(() {
       _activeTaxTreatment = treatment;
-      _applyTaxRatesToAllRows();
+      _reapplyTreatmentToRows();
     });
   }
 

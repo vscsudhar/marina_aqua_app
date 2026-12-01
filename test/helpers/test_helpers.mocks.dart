@@ -5,7 +5,6 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 
 import 'dart:async' as _i21;
-import 'dart:typed_data' as _i33;
 import 'dart:ui' as _i22;
 
 import 'package:dio/dio.dart' as _i3;
@@ -34,7 +33,7 @@ import 'package:marina_aqua/services/dealer_ledger_report_service.dart' as _i30;
 import 'package:marina_aqua/services/dealer_service.dart' as _i28;
 import 'package:marina_aqua/services/inventory_service.dart' as _i31;
 import 'package:marina_aqua/services/product_master_service.dart' as _i27;
-import 'package:marina_aqua/services/settings_service.dart' as _i34;
+import 'package:marina_aqua/services/settings_service.dart' as _i33;
 import 'package:marina_aqua/services/storage_service.dart' as _i24;
 import 'package:mockito/mockito.dart' as _i1;
 import 'package:mockito/src/dummies.dart' as _i19;
@@ -4149,6 +4148,23 @@ class MockBillingService extends _i1.Mock implements _i32.BillingService {
       ) as _i21.Future<void>);
 
   @override
+  _i21.Future<Map<String, dynamic>> getInvoiceUrls(
+    int? id, {
+    String? copyType,
+  }) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #getInvoiceUrls,
+          [id],
+          {#copyType: copyType},
+        ),
+        returnValue:
+            _i21.Future<Map<String, dynamic>>.value(<String, dynamic>{}),
+        returnValueForMissingStub:
+            _i21.Future<Map<String, dynamic>>.value(<String, dynamic>{}),
+      ) as _i21.Future<Map<String, dynamic>>);
+
+  @override
   String getPdfUrl(
     int? id, {
     String? copyType,
@@ -4265,26 +4281,27 @@ class MockBillingService extends _i1.Mock implements _i32.BillingService {
       ) as String);
 
   @override
-  _i21.Future<_i33.Uint8List> downloadPdfBytes(
+  _i21.Future<Map<String, dynamic>> generateInvoiceDownloadUrl(
     int? id, {
     String? copyType,
   }) =>
       (super.noSuchMethod(
         Invocation.method(
-          #downloadPdfBytes,
+          #generateInvoiceDownloadUrl,
           [id],
           {#copyType: copyType},
         ),
-        returnValue: _i21.Future<_i33.Uint8List>.value(_i33.Uint8List(0)),
+        returnValue:
+            _i21.Future<Map<String, dynamic>>.value(<String, dynamic>{}),
         returnValueForMissingStub:
-            _i21.Future<_i33.Uint8List>.value(_i33.Uint8List(0)),
-      ) as _i21.Future<_i33.Uint8List>);
+            _i21.Future<Map<String, dynamic>>.value(<String, dynamic>{}),
+      ) as _i21.Future<Map<String, dynamic>>);
 }
 
 /// A class which mocks [SettingsService].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockSettingsService extends _i1.Mock implements _i34.SettingsService {
+class MockSettingsService extends _i1.Mock implements _i33.SettingsService {
   @override
   _i16.CompanySettingModel get settings => (super.noSuchMethod(
         Invocation.getter(#settings),

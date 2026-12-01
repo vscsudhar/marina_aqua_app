@@ -326,12 +326,24 @@ class SupplyDetailsDialog extends StatelessWidget {
             _summaryRow(
                 'Adjustments:', currencyFormat.format(supply.adjustmentAmount)),
           const Divider(height: 16, color: kcBorderColor),
-          _summaryRow(
-              'Total Supply Amount:', currencyFormat.format(supply.totalAmount),
+          _summaryRow('Actual Filling Amount:',
+              currencyFormat.format(supply.totalAmount),
               isBold: true),
-          _summaryRow('Total Paid / Collected:',
-              currencyFormat.format(supply.paidAmount),
+          _summaryRow('Collected Amount:',
+              currencyFormat.format(supply.collectedAmount),
               color: kcSuccessColor),
+          if (supply.extraAmount > 0) ...[
+            _summaryRow(
+                'Extra Amount:', currencyFormat.format(supply.extraAmount),
+                color: kcPrimaryDark, isBold: true),
+            _summaryRow(
+              'Ledger Adjustment:',
+              '${supply.ledgerAdjustmentStatus == 'added' ? 'Added' : 'Pending'}${supply.extraAmountCategory != null ? ' (${supply.extraAmountCategory![0].toUpperCase()}${supply.extraAmountCategory!.substring(1)})' : ''}',
+              color: supply.ledgerAdjustmentStatus == 'added'
+                  ? kcSuccessColor
+                  : const Color(0xFFD97706),
+            ),
+          ],
           _summaryRow(
             'Remaining Outstanding:',
             currencyFormat.format(supply.outstandingAmount),
