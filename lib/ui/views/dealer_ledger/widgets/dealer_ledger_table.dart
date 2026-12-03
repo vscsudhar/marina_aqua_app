@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:marina_aqua/models/dealer_ledger_report_models.dart';
+import 'package:marina_aqua/ui/common/amount_display_formatter.dart';
 import 'package:marina_aqua/ui/common/app_colors.dart';
 import 'package:marina_aqua/ui/widgets/dual_horizontal_scrollable.dart';
 
 class DealerLedgerTable extends StatelessWidget {
   final MonthlyLedgerReportModel report;
   final bool isDetailedMode;
+  final bool showDecimals;
   final void Function(DateTime date, LedgerDayOthersEntry others)? onOthersTap;
   final void Function(
           LedgerDealerModel dealer, String date, LedgerDealerDayEntry? entry)?
@@ -17,14 +19,14 @@ class DealerLedgerTable extends StatelessWidget {
     super.key,
     required this.report,
     required this.isDetailedMode,
+    this.showDecimals = false,
     this.onOthersTap,
     this.onDealerCellTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final currencyFmt =
-        NumberFormat.currency(locale: 'en_IN', symbol: '₹', decimalDigits: 2);
+    final currencyFmt = LedgerAmountFormat(showDecimals: showDecimals);
     final dealers = report.dealers;
     final dates = report.dates;
     final p1 = report.period1Summary;

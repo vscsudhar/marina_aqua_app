@@ -4,19 +4,26 @@ import '../../../app/app.locator.dart';
 import '../../../models/bottle_ledger_models.dart';
 import '../../../services/bottle_ledger_service.dart';
 import '../../../services/settings_service.dart';
+import '../../../services/storage_service.dart';
 import '../../../services/subscription_guard.dart';
 
 class BottleLedgerViewModel extends BaseViewModel {
   final BottleLedgerService _ledgerService;
   final SettingsService? _settingsService;
+  final StorageService? _storageService;
 
   BottleLedgerViewModel([
     BottleLedgerService? ledgerService,
     SettingsService? settingsService,
+    StorageService? storageService,
   ])  : _ledgerService = ledgerService ?? BottleLedgerService(),
         _settingsService = settingsService ??
             (locator.isRegistered<SettingsService>()
                 ? locator<SettingsService>()
+                : null),
+        _storageService = storageService ??
+            (locator.isRegistered<StorageService>()
+                ? locator<StorageService>()
                 : null);
 
   int _selectedYear = DateTime.now().year;
@@ -75,8 +82,36 @@ class BottleLedgerViewModel extends BaseViewModel {
     return '${months[_selectedMonth - 1]} $_selectedYear';
   }
 
+  bool _showDecimalValues = false;
+  bool get showDecimalValues => _showDecimalValues;
+
   void init() {
+    _loadShowDecimalPreference();
     loadLedger();
+  }
+
+  Future<void> _loadShowDecimalPreference() async {
+    final storage = _storageService;
+    if (storage == null) return;
+    final saved = await storage.getShowDecimals(module: 'bottle_ledger');
+    if (_showDecimalValues != saved) {
+      _showDecimalValues = saved;
+      notifyListeners();
+    }
+  }
+
+  Future<void> setShowDecimalValues(bool value) async {
+    if (_showDecimalValues == value) return;
+    _showDecimalValues = value;
+    notifyListeners();
+    await _storageService?.setShowDecimals(
+      module: 'bottle_ledger',
+      value: value,
+    );
+  }
+
+  Future<void> toggleShowDecimalValues() async {
+    await setShowDecimalValues(!_showDecimalValues);
   }
 
   Future<void> loadLedger() async {
@@ -135,6 +170,7 @@ class BottleLedgerViewModel extends BaseViewModel {
       await _ledgerService.downloadPdf(
         year: _selectedYear,
         month: _selectedMonth,
+        showDecimals: _showDecimalValues,
       );
       _successMessage = 'PDF downloaded successfully.';
     } catch (e) {
@@ -157,6 +193,7 @@ class BottleLedgerViewModel extends BaseViewModel {
         year: _selectedYear,
         month: _selectedMonth,
         title: 'Bottle Ledger - $currentMonthName',
+        showDecimals: _showDecimalValues,
       );
     } catch (e) {
       _errorMessage = 'Failed to open print preview: $e';

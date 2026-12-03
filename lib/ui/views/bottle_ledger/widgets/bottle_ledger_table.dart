@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:intl/intl.dart';
 import '../../../../models/bottle_ledger_models.dart';
+import 'package:marina_aqua/ui/common/amount_display_formatter.dart';
 import 'package:marina_aqua/ui/widgets/dual_horizontal_scrollable.dart';
 
 class BottleLedgerTable extends StatelessWidget {
@@ -15,6 +15,7 @@ class BottleLedgerTable extends StatelessWidget {
   final double grandTotal;
   final double grandQtyTotal;
   final bool showCountColumn;
+  final bool showDecimals;
   final Function(String date, String productKey)? onCellTap;
 
   const BottleLedgerTable({
@@ -29,13 +30,13 @@ class BottleLedgerTable extends StatelessWidget {
     required this.grandTotal,
     this.grandQtyTotal = 0.0,
     this.showCountColumn = true,
+    this.showDecimals = false,
     this.onCellTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final currencyFormat =
-        NumberFormat.currency(locale: 'en_IN', symbol: '₹', decimalDigits: 0);
+    final currencyFormat = LedgerAmountFormat(showDecimals: showDecimals);
 
     return Container(
       decoration: BoxDecoration(
@@ -476,8 +477,7 @@ class BottleLedgerTable extends StatelessWidget {
     required double width,
     required VoidCallback onTap,
   }) {
-    final currencyFormat =
-        NumberFormat.currency(locale: 'en_IN', symbol: '₹', decimalDigits: 0);
+    final currencyFormat = LedgerAmountFormat(showDecimals: showDecimals);
     final hasAmount = amount > 0;
 
     return InkWell(

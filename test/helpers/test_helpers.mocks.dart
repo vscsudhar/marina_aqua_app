@@ -1270,6 +1270,44 @@ class MockStorageService extends _i1.Mock implements _i24.StorageService {
         returnValue: _i21.Future<void>.value(),
         returnValueForMissingStub: _i21.Future<void>.value(),
       ) as _i21.Future<void>);
+
+  @override
+  _i21.Future<bool> getShowDecimals({
+    required String? module,
+    int? companyId,
+  }) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #getShowDecimals,
+          [],
+          {
+            #module: module,
+            #companyId: companyId,
+          },
+        ),
+        returnValue: _i21.Future<bool>.value(false),
+        returnValueForMissingStub: _i21.Future<bool>.value(false),
+      ) as _i21.Future<bool>);
+
+  @override
+  _i21.Future<void> setShowDecimals({
+    required String? module,
+    required bool? value,
+    int? companyId,
+  }) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #setShowDecimals,
+          [],
+          {
+            #module: module,
+            #value: value,
+            #companyId: companyId,
+          },
+        ),
+        returnValue: _i21.Future<void>.value(),
+        returnValueForMissingStub: _i21.Future<void>.value(),
+      ) as _i21.Future<void>);
 }
 
 /// A class which mocks [ApiService].

@@ -5,18 +5,21 @@ import '../../../../app/app.locator.dart';
 import '../../../../models/bottle_ledger_models.dart';
 import '../../../../services/bottle_ledger_service.dart';
 import '../../../../services/subscription_guard.dart';
+import '../../../common/amount_display_formatter.dart';
 import '../../../common/app_colors.dart';
 import 'bottle_others_entry_dialog.dart';
 
 class BottleOthersStatementDialog extends StatefulWidget {
   final int initialYear;
   final int initialMonth;
+  final bool showDecimals;
   final VoidCallback onChanged;
 
   const BottleOthersStatementDialog({
     super.key,
     required this.initialYear,
     required this.initialMonth,
+    this.showDecimals = false,
     required this.onChanged,
   });
 
@@ -43,8 +46,8 @@ class _BottleOthersStatementDialogState
   // View mode: 'summary' (date-wise) or 'details' (all entries with edit/delete)
   int _activeTab = 0; // 0 = Date Summary, 1 = Detailed Entries
 
-  final NumberFormat _currencyFormat =
-      NumberFormat.currency(locale: 'en_IN', symbol: '₹', decimalDigits: 2);
+  NumberFormat get _currencyFormat =>
+      LedgerAmountFormat(showDecimals: widget.showDecimals);
 
   final List<String> _months = [
     'January',
@@ -120,6 +123,7 @@ class _BottleOthersStatementDialogState
       await _ledgerService.downloadOthersStatementPdf(
         year: _selectedYear,
         month: _selectedMonth,
+        showDecimals: widget.showDecimals,
       );
     } catch (e) {
       if (mounted) {
@@ -144,6 +148,7 @@ class _BottleOthersStatementDialogState
         month: _selectedMonth,
         title:
             'Others Statement - ${_months[_selectedMonth - 1]} $_selectedYear',
+        showDecimals: widget.showDecimals,
       );
     } catch (e) {
       if (mounted) {
@@ -863,7 +868,7 @@ class _BottleOthersStatementDialogState
                 ],
               ),
               subtitle: Text(
-                'Qty: ${entry.quantity} bottles  ×  ₹${entry.amount.toStringAsFixed(2)}  =  ${_currencyFormat.format(entry.totalAmount)}${entry.notes.isNotEmpty ? '  •  ${entry.notes}' : ''}',
+                'Qty: ${entry.quantity} bottles  ×  ${AmountDisplayFormatter.format(entry.amount, showDecimals: widget.showDecimals)}  =  ${_currencyFormat.format(entry.totalAmount)}${entry.notes.isNotEmpty ? '  •  ${entry.notes}' : ''}',
                 style: GoogleFonts.inter(
                   fontSize: 12,
                   color: AppColors.textSecondary,

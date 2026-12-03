@@ -215,6 +215,7 @@ class BottleLedgerView extends StackedView<BottleLedgerViewModel> {
                         grandQtyTotal:
                             viewModel.report!.damageTable?.grandQtyTotal ?? 0.0,
                         showCountColumn: true,
+                        showDecimals: viewModel.showDecimalValues,
                         onCellTap: (date, productKey) => _onCellTap(
                           context,
                           viewModel,
@@ -344,6 +345,7 @@ class BottleLedgerView extends StackedView<BottleLedgerViewModel> {
                                 grandQtyTotal:
                                     viewModel.report!.dealerTable.grandQtyTotal,
                                 showCountColumn: true,
+                                showDecimals: viewModel.showDecimalValues,
                                 onCellTap: (date, productKey) => _onCellTap(
                                   context,
                                   viewModel,
@@ -371,6 +373,7 @@ class BottleLedgerView extends StackedView<BottleLedgerViewModel> {
                                 grandQtyTotal: viewModel
                                     .report!.supplierTable.grandQtyTotal,
                                 showCountColumn: true,
+                                showDecimals: viewModel.showDecimalValues,
                                 onCellTap: (date, productKey) => _onCellTap(
                                   context,
                                   viewModel,
@@ -398,6 +401,7 @@ class BottleLedgerView extends StackedView<BottleLedgerViewModel> {
                           grandQtyTotal:
                               viewModel.report!.dealerTable.grandQtyTotal,
                           showCountColumn: true,
+                          showDecimals: viewModel.showDecimalValues,
                           onCellTap: (date, productKey) => _onCellTap(
                             context,
                             viewModel,
@@ -422,6 +426,7 @@ class BottleLedgerView extends StackedView<BottleLedgerViewModel> {
                           grandQtyTotal:
                               viewModel.report!.supplierTable.grandQtyTotal,
                           showCountColumn: true,
+                          showDecimals: viewModel.showDecimalValues,
                           onCellTap: (date, productKey) => _onCellTap(
                             context,
                             viewModel,
@@ -641,6 +646,53 @@ class BottleLedgerView extends StackedView<BottleLedgerViewModel> {
                       const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8)),
+                ),
+              ),
+
+              // Show Decimal Values Checkbox
+              InkWell(
+                onTap: () => viewModel.toggleShowDecimalValues(),
+                borderRadius: BorderRadius.circular(8),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: viewModel.showDecimalValues
+                        ? const Color(0xFF0F3460).withValues(alpha: 0.08)
+                        : Colors.grey.shade50,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: viewModel.showDecimalValues
+                          ? const Color(0xFF0F3460)
+                          : Colors.grey.shade300,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: Checkbox(
+                          value: viewModel.showDecimalValues,
+                          activeColor: const Color(0xFF0F3460),
+                          materialTapTargetSize:
+                              MaterialTapTargetSize.shrinkWrap,
+                          onChanged: (val) =>
+                              viewModel.setShowDecimalValues(val ?? false),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Show Decimal Values',
+                        style: GoogleFonts.inter(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                          color: const Color(0xFF0F3460),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
 
@@ -1091,6 +1143,7 @@ class BottleLedgerView extends StackedView<BottleLedgerViewModel> {
       date: date,
       productKey: productKey,
       source: source,
+      showDecimals: viewModel.showDecimalValues,
       fetchItems: () => viewModel.fetchDrilldown(
         date: date,
         productKey: productKey,
@@ -1127,6 +1180,7 @@ class BottleLedgerView extends StackedView<BottleLedgerViewModel> {
       builder: (ctx) => BottleOthersStatementDialog(
         initialYear: viewModel.selectedYear,
         initialMonth: viewModel.selectedMonth,
+        showDecimals: viewModel.showDecimalValues,
         onChanged: () {
           viewModel.loadLedger();
         },

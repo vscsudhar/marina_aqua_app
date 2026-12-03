@@ -6,12 +6,14 @@ import '../../../../app/app.locator.dart';
 import '../../../../models/dealer_ledger_report_models.dart';
 import '../../../../services/daily_collection_service.dart';
 import '../../../../services/dealer_ledger_report_service.dart';
+import '../../../common/amount_display_formatter.dart';
 import '../../../common/app_colors.dart';
 
 class LedgerCellTransactionsDialog extends StatefulWidget {
   final LedgerDealerModel dealer;
   final String date;
   final LedgerDealerDayEntry? cellEntry;
+  final bool showDecimals;
   final VoidCallback onTransactionModified;
 
   const LedgerCellTransactionsDialog({
@@ -19,6 +21,7 @@ class LedgerCellTransactionsDialog extends StatefulWidget {
     required this.dealer,
     required this.date,
     this.cellEntry,
+    this.showDecimals = false,
     required this.onTransactionModified,
   });
 
@@ -27,6 +30,7 @@ class LedgerCellTransactionsDialog extends StatefulWidget {
     required LedgerDealerModel dealer,
     required String date,
     LedgerDealerDayEntry? cellEntry,
+    bool showDecimals = false,
     required VoidCallback onTransactionModified,
   }) {
     return showDialog(
@@ -36,6 +40,7 @@ class LedgerCellTransactionsDialog extends StatefulWidget {
         dealer: dealer,
         date: date,
         cellEntry: cellEntry,
+        showDecimals: showDecimals,
         onTransactionModified: onTransactionModified,
       ),
     );
@@ -50,8 +55,8 @@ class _LedgerCellTransactionsDialogState
     extends State<LedgerCellTransactionsDialog> {
   final _reportService = locator<DealerLedgerReportService>();
   final _collectionService = locator<DailyCollectionService>();
-  final _currency =
-      NumberFormat.currency(locale: 'en_IN', symbol: '₹', decimalDigits: 2);
+  late final NumberFormat _currency =
+      LedgerAmountFormat(showDecimals: widget.showDecimals);
 
   bool _isLoading = true;
   String? _errorMessage;

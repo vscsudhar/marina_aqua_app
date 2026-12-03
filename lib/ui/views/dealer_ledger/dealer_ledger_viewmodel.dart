@@ -8,6 +8,7 @@ import 'package:marina_aqua/services/dealer_service.dart';
 import 'package:marina_aqua/models/billing_models.dart';
 import 'package:marina_aqua/services/export_print_service.dart';
 import 'package:marina_aqua/services/settings_service.dart';
+import 'package:marina_aqua/services/storage_service.dart';
 import 'package:marina_aqua/services/subscription_guard.dart';
 
 class DealerLedgerViewModel extends ReactiveViewModel {
@@ -15,17 +16,20 @@ class DealerLedgerViewModel extends ReactiveViewModel {
   final DealerService _dealerService;
   final ExportPrintService _exportPrintService;
   final SettingsService _settingsService;
+  final StorageService _storageService;
 
   DealerLedgerViewModel({
     DealerLedgerReportService? reportService,
     DealerService? dealerService,
     ExportPrintService? exportPrintService,
     SettingsService? settingsService,
+    StorageService? storageService,
   })  : _reportService = reportService ?? locator<DealerLedgerReportService>(),
         _dealerService = dealerService ?? locator<DealerService>(),
         _exportPrintService =
             exportPrintService ?? locator<ExportPrintService>(),
-        _settingsService = settingsService ?? locator<SettingsService>();
+        _settingsService = settingsService ?? locator<SettingsService>(),
+        _storageService = storageService ?? locator<StorageService>();
 
   @override
   List<ListenableServiceMixin> get listenableServices => [_settingsService];
@@ -36,6 +40,7 @@ class DealerLedgerViewModel extends ReactiveViewModel {
   int _selectedMonth = DateTime.now().month;
   final Set<int> _selectedDealerIds = {};
   bool _isDetailedMode = false;
+  bool _showDecimalValues = false;
   String? _errorMessage;
 
   MonthlyLedgerReportModel? _report;
@@ -47,6 +52,7 @@ class DealerLedgerViewModel extends ReactiveViewModel {
   int get selectedMonth => _selectedMonth;
   Set<int> get selectedDealerIds => _selectedDealerIds;
   bool get isDetailedMode => _isDetailedMode;
+  bool get showDecimalValues => _showDecimalValues;
   String? get errorMessage => _errorMessage;
   MonthlyLedgerReportModel? get report => _report;
   List<DealerModel> get allDealers => _allDealers;
@@ -58,13 +64,29 @@ class DealerLedgerViewModel extends ReactiveViewModel {
     return DateFormat('MMMM yyyy').format(dt).toUpperCase();
   }
 
-  void init() {
+  Future<void> init() async {
     final now = DateTime.now();
     _selectedYear = now.year;
     _selectedMonth = now.month;
+    _showDecimalValues =
+        await _storageService.getShowDecimals(module: 'dealer_ledger');
+    notifyListeners();
 
-    fetchDealersAndReport();
+    await fetchDealersAndReport();
   }
+
+  Future<void> setShowDecimalValues(bool value) async {
+    if (_showDecimalValues == value) return;
+    _showDecimalValues = value;
+    notifyListeners();
+    await _storageService.setShowDecimals(
+      module: 'dealer_ledger',
+      value: value,
+    );
+  }
+
+  Future<void> toggleShowDecimalValues() =>
+      setShowDecimalValues(!_showDecimalValues);
 
   Future<void> fetchDealersAndReport() async {
     setBusy(true);
@@ -203,6 +225,7 @@ class DealerLedgerViewModel extends ReactiveViewModel {
         'year': _selectedYear,
         'month': _selectedMonth,
         'detailed': _isDetailedMode ? '1' : '0',
+        'show_decimals': _showDecimalValues ? '1' : '0',
       };
       if (_selectedDealerIds.isNotEmpty) {
         queryParams['dealer_ids'] = _selectedDealerIds.join(',');
@@ -237,6 +260,7 @@ class DealerLedgerViewModel extends ReactiveViewModel {
         'year': _selectedYear,
         'month': _selectedMonth,
         'detailed': _isDetailedMode ? '1' : '0',
+        'show_decimals': _showDecimalValues ? '1' : '0',
       };
       if (_selectedDealerIds.isNotEmpty) {
         queryParams['dealer_ids'] = _selectedDealerIds.join(',');
@@ -271,6 +295,7 @@ class DealerLedgerViewModel extends ReactiveViewModel {
         'year': _selectedYear,
         'month': _selectedMonth,
         'detailed': _isDetailedMode ? '1' : '0',
+        'show_decimals': _showDecimalValues ? '1' : '0',
       };
       if (_selectedDealerIds.isNotEmpty) {
         queryParams['dealer_ids'] = _selectedDealerIds.join(',');
@@ -305,6 +330,7 @@ class DealerLedgerViewModel extends ReactiveViewModel {
         'year': _selectedYear,
         'month': _selectedMonth,
         'detailed': _isDetailedMode ? '1' : '0',
+        'show_decimals': _showDecimalValues ? '1' : '0',
       };
       if (_selectedDealerIds.isNotEmpty) {
         queryParams['dealer_ids'] = _selectedDealerIds.join(',');

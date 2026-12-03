@@ -5,6 +5,7 @@ import '../../../../app/app.locator.dart';
 import '../../../../models/bottle_ledger_models.dart';
 import '../../../../services/bottle_ledger_service.dart';
 import '../../../../services/subscription_guard.dart';
+import '../../../common/amount_display_formatter.dart';
 import '../../../common/app_colors.dart';
 
 class BottleLedgerDrilldownDialog extends StatefulWidget {
@@ -12,6 +13,7 @@ class BottleLedgerDrilldownDialog extends StatefulWidget {
   final String productKey;
   final String source; // 'dealer', 'supplier', or 'damage'
   final List<BottleLedgerDrilldownItemModel> items;
+  final bool showDecimals;
   final VoidCallback? onDeleted;
 
   const BottleLedgerDrilldownDialog({
@@ -20,6 +22,7 @@ class BottleLedgerDrilldownDialog extends StatefulWidget {
     required this.productKey,
     required this.source,
     required this.items,
+    this.showDecimals = false,
     this.onDeleted,
   });
 
@@ -29,6 +32,7 @@ class BottleLedgerDrilldownDialog extends StatefulWidget {
     required String productKey,
     required String source,
     required Future<List<BottleLedgerDrilldownItemModel>> Function() fetchItems,
+    bool showDecimals = false,
     VoidCallback? onDeleted,
   }) async {
     showDialog(
@@ -62,6 +66,7 @@ class BottleLedgerDrilldownDialog extends StatefulWidget {
               productKey: productKey,
               source: source,
               items: items,
+              showDecimals: showDecimals,
               onDeleted: onDeleted,
             );
           },
@@ -680,7 +685,7 @@ class _BottleLedgerDrilldownDialogState
   @override
   Widget build(BuildContext context) {
     final currencyFormat =
-        NumberFormat.currency(locale: 'en_IN', symbol: '₹', decimalDigits: 0);
+        LedgerAmountFormat(showDecimals: widget.showDecimals);
     final isDealer = widget.source == 'dealer';
     final isDamage = widget.source == 'damage';
     final sourceTitle = isDamage

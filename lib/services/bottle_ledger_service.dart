@@ -59,6 +59,7 @@ class BottleLedgerService {
   Future<void> downloadPdf({
     required int year,
     required int month,
+    bool showDecimals = false,
   }) async {
     final fileName =
         'bottle_ledger_${year}_${month.toString().padLeft(2, '0')}.pdf';
@@ -67,6 +68,7 @@ class BottleLedgerService {
       queryParams: {
         'year': year,
         'month': month,
+        'show_decimals': showDecimals ? '1' : '0',
       },
       fileName: fileName,
       mimeType: ExportPrintService.mimePdf,
@@ -78,12 +80,14 @@ class BottleLedgerService {
     required int year,
     required int month,
     String? title,
+    bool showDecimals = false,
   }) async {
     await _exportPrintService.printFromApi(
       endpoint: '/bottle-ledger/pdf',
       queryParams: {
         'year': year,
         'month': month,
+        'show_decimals': showDecimals ? '1' : '0',
       },
       title: title ?? 'Bottle Ledger',
     );
@@ -146,6 +150,7 @@ class BottleLedgerService {
   Future<void> downloadOthersStatementPdf({
     required int year,
     required int month,
+    bool showDecimals = false,
   }) async {
     final fileName =
         'others_statement_${year}_${month.toString().padLeft(2, '0')}.pdf';
@@ -154,6 +159,7 @@ class BottleLedgerService {
       queryParams: {
         'year': year,
         'month': month,
+        'show_decimals': showDecimals ? '1' : '0',
       },
       fileName: fileName,
       mimeType: ExportPrintService.mimePdf,
@@ -165,12 +171,14 @@ class BottleLedgerService {
     required int year,
     required int month,
     String? title,
+    bool showDecimals = false,
   }) async {
     await _exportPrintService.printFromApi(
       endpoint: '/bottle-ledger/others/pdf',
       queryParams: {
         'year': year,
         'month': month,
+        'show_decimals': showDecimals ? '1' : '0',
       },
       title: title ?? 'Others Statement',
     );

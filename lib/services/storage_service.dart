@@ -114,4 +114,36 @@ class StorageService {
     final prefs = await _getPrefs();
     await prefs.remove(_keyCompanySettings);
   }
+
+  String _decimalPrefKey(String module, int? companyId) {
+    final cid = companyId ?? 0;
+    return 'marina_aqua_show_decimals_${module}_company_$cid';
+  }
+
+  Future<bool> getShowDecimals({
+    required String module,
+    int? companyId,
+  }) async {
+    final prefs = await _getPrefs();
+    int? resolvedCompanyId = companyId;
+    if (resolvedCompanyId == null) {
+      final user = await getUser();
+      resolvedCompanyId = user?.companyId;
+    }
+    return prefs.getBool(_decimalPrefKey(module, resolvedCompanyId)) ?? false;
+  }
+
+  Future<void> setShowDecimals({
+    required String module,
+    required bool value,
+    int? companyId,
+  }) async {
+    final prefs = await _getPrefs();
+    int? resolvedCompanyId = companyId;
+    if (resolvedCompanyId == null) {
+      final user = await getUser();
+      resolvedCompanyId = user?.companyId;
+    }
+    await prefs.setBool(_decimalPrefKey(module, resolvedCompanyId), value);
+  }
 }

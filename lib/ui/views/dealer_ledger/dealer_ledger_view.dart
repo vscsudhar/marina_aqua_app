@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:stacked/stacked.dart';
+import 'package:marina_aqua/ui/common/amount_display_formatter.dart';
 import 'package:marina_aqua/ui/common/app_colors.dart';
 import 'package:marina_aqua/ui/widgets/marina_logo.dart';
 import 'package:marina_aqua/models/dealer_ledger_report_models.dart';
@@ -101,6 +102,7 @@ class DealerLedgerView extends StackedView<DealerLedgerViewModel> {
                     DealerLedgerTable(
                       report: viewModel.report!,
                       isDetailedMode: viewModel.isDetailedMode,
+                      showDecimals: viewModel.showDecimalValues,
                       onOthersTap: (date, others) {
                         if (others.hasRecord) {
                           if (!SubscriptionGuard.checkAccess(context)) return;
@@ -108,6 +110,7 @@ class DealerLedgerView extends StackedView<DealerLedgerViewModel> {
                             context,
                             date: date,
                             entry: others,
+                            showDecimals: viewModel.showDecimalValues,
                             onSave: viewModel.saveOthers,
                             onUpdate: viewModel.updateOthers,
                             onDelete: viewModel.deleteOthers,
@@ -123,6 +126,7 @@ class DealerLedgerView extends StackedView<DealerLedgerViewModel> {
                         dealer: dealer,
                         date: date,
                         cellEntry: entry,
+                        showDecimals: viewModel.showDecimalValues,
                         onTransactionModified: () => viewModel.generateReport(),
                       ),
                     ),
@@ -415,6 +419,56 @@ class DealerLedgerView extends StackedView<DealerLedgerViewModel> {
                 ),
               ),
 
+              // Show Decimal Values Checkbox
+              InkWell(
+                onTap: viewModel.toggleShowDecimalValues,
+                borderRadius: BorderRadius.circular(8),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: viewModel.showDecimalValues
+                          ? AppColors.primary
+                          : const Color(0xFFCBD5E1),
+                      width: viewModel.showDecimalValues ? 1.5 : 1,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: Checkbox(
+                          value: viewModel.showDecimalValues,
+                          onChanged: (val) =>
+                              viewModel.setShowDecimalValues(val ?? false),
+                          activeColor: AppColors.primary,
+                          materialTapTargetSize:
+                              MaterialTapTargetSize.shrinkWrap,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Show Decimal Values',
+                        style: GoogleFonts.inter(
+                          fontSize: 12.5,
+                          fontWeight: viewModel.showDecimalValues
+                              ? FontWeight.w700
+                              : FontWeight.w600,
+                          color: viewModel.showDecimalValues
+                              ? AppColors.primary
+                              : const Color(0xFF0F172A),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
               // Print Report
               OutlinedButton.icon(
                 onPressed: viewModel.isExporting ? null : viewModel.printReport,
@@ -540,7 +594,7 @@ class DealerLedgerView extends StackedView<DealerLedgerViewModel> {
     if (breakdown.isEmpty) return const SizedBox.shrink();
 
     final currencyFmt =
-        NumberFormat.currency(locale: 'en_IN', symbol: '₹', decimalDigits: 2);
+        LedgerAmountFormat(showDecimals: viewModel.showDecimalValues);
 
     return Container(
       padding: const EdgeInsets.all(16),

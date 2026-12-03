@@ -3,12 +3,14 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../models/dealer_ledger_report_models.dart';
+import '../../../common/amount_display_formatter.dart';
 import '../../../common/app_colors.dart';
 import 'others_entry_dialog.dart';
 
 class OthersCellDetailsDialog extends StatefulWidget {
   final DateTime date;
   final LedgerDayOthersEntry entry;
+  final bool showDecimals;
   final Future<bool> Function(Map<String, dynamic> payload) onSave;
   final Future<bool> Function(int id, Map<String, dynamic> payload) onUpdate;
   final Future<bool> Function(int id) onDelete;
@@ -17,6 +19,7 @@ class OthersCellDetailsDialog extends StatefulWidget {
     super.key,
     required this.date,
     required this.entry,
+    this.showDecimals = false,
     required this.onSave,
     required this.onUpdate,
     required this.onDelete,
@@ -26,6 +29,7 @@ class OthersCellDetailsDialog extends StatefulWidget {
     BuildContext context, {
     required DateTime date,
     required LedgerDayOthersEntry entry,
+    bool showDecimals = false,
     required Future<bool> Function(Map<String, dynamic> payload) onSave,
     required Future<bool> Function(int id, Map<String, dynamic> payload)
         onUpdate,
@@ -37,6 +41,7 @@ class OthersCellDetailsDialog extends StatefulWidget {
       builder: (ctx) => OthersCellDetailsDialog(
         date: date,
         entry: entry,
+        showDecimals: showDecimals,
         onSave: onSave,
         onUpdate: onUpdate,
         onDelete: onDelete,
@@ -50,8 +55,8 @@ class OthersCellDetailsDialog extends StatefulWidget {
 }
 
 class _OthersCellDetailsDialogState extends State<OthersCellDetailsDialog> {
-  final _currency =
-      NumberFormat.currency(locale: 'en_IN', symbol: '₹', decimalDigits: 2);
+  late final NumberFormat _currency =
+      LedgerAmountFormat(showDecimals: widget.showDecimals);
   late List<LedgerOtherEntryItem> _entries;
   int? _deletingId;
 
