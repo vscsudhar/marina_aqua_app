@@ -166,6 +166,32 @@ class DealerLedgerViewModel extends ReactiveViewModel {
     }
   }
 
+  Future<bool> updateOthers(int id, Map<String, dynamic> payload) async {
+    if (!SubscriptionGuard.checkAccess()) return false;
+    try {
+      await _reportService.updateOthers(id, payload);
+      await generateReport();
+      return true;
+    } catch (e) {
+      _errorMessage = e.toString().replaceAll('Exception: ', '');
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> deleteOthers(int id) async {
+    if (!SubscriptionGuard.checkAccess()) return false;
+    try {
+      await _reportService.deleteOthers(id);
+      await generateReport();
+      return true;
+    } catch (e) {
+      _errorMessage = e.toString().replaceAll('Exception: ', '');
+      notifyListeners();
+      return false;
+    }
+  }
+
   Future<void> exportPdf() async {
     if (!SubscriptionGuard.checkAccess()) return;
     _isExporting = true;

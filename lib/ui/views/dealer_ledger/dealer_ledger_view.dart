@@ -9,6 +9,7 @@ import 'package:marina_aqua/services/subscription_guard.dart';
 import 'dealer_ledger_viewmodel.dart';
 import 'widgets/dealer_ledger_table.dart';
 import 'widgets/ledger_cell_transactions_dialog.dart';
+import 'widgets/others_cell_details_dialog.dart';
 import 'widgets/others_entry_dialog.dart';
 
 class DealerLedgerView extends StackedView<DealerLedgerViewModel> {
@@ -100,9 +101,22 @@ class DealerLedgerView extends StackedView<DealerLedgerViewModel> {
                     DealerLedgerTable(
                       report: viewModel.report!,
                       isDetailedMode: viewModel.isDetailedMode,
-                      onOthersTap: (date, others) => _openOthersDialog(
-                          context, viewModel,
-                          initialDate: date, existingOthers: others),
+                      onOthersTap: (date, others) {
+                        if (others.hasRecord) {
+                          if (!SubscriptionGuard.checkAccess(context)) return;
+                          OthersCellDetailsDialog.show(
+                            context,
+                            date: date,
+                            entry: others,
+                            onSave: viewModel.saveOthers,
+                            onUpdate: viewModel.updateOthers,
+                            onDelete: viewModel.deleteOthers,
+                          );
+                        } else {
+                          _openOthersDialog(context, viewModel,
+                              initialDate: date, existingOthers: others);
+                        }
+                      },
                       onDealerCellTap: (dealer, date, entry) =>
                           LedgerCellTransactionsDialog.show(
                         context,
@@ -572,15 +586,19 @@ class DealerLedgerView extends StackedView<DealerLedgerViewModel> {
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minWidth: 600),
+              constraints: const BoxConstraints(minWidth: 920),
               child: Table(
                 border: TableBorder.all(color: AppColors.border, width: 0.5),
                 columnWidths: const {
-                  0: FlexColumnWidth(3),
-                  1: FlexColumnWidth(1.5),
-                  2: FlexColumnWidth(1.5),
-                  3: FlexColumnWidth(2),
-                  4: FlexColumnWidth(2),
+                  0: FlexColumnWidth(2.6),
+                  1: FlexColumnWidth(1.2),
+                  2: FlexColumnWidth(1.0),
+                  3: FlexColumnWidth(1.2),
+                  4: FlexColumnWidth(1.7),
+                  5: FlexColumnWidth(1.3),
+                  6: FlexColumnWidth(1.7),
+                  7: FlexColumnWidth(1.2),
+                  8: FlexColumnWidth(1.8),
                 },
                 children: [
                   TableRow(
@@ -589,7 +607,11 @@ class DealerLedgerView extends StackedView<DealerLedgerViewModel> {
                       _tableHead('Product Name'),
                       _tableHead('SKU'),
                       _tableHead('Unit'),
-                      _tableHead('Monthly Quantity'),
+                      _tableHead('Dealer Qty'),
+                      _tableHead('Dealer Revenue (₹)'),
+                      _tableHead('Others Qty'),
+                      _tableHead('Others Revenue (₹)'),
+                      _tableHead('Total Qty'),
                       _tableHead('Total Revenue (₹)'),
                     ],
                   ),
@@ -600,6 +622,16 @@ class DealerLedgerView extends StackedView<DealerLedgerViewModel> {
                         _tableCell(item.sku),
                         _tableCell(item.unit, align: TextAlign.center),
                         _tableCell(
+                            NumberFormat('#,##0').format(item.dealerQuantity),
+                            align: TextAlign.center),
+                        _tableCell(currencyFmt.format(item.dealerAmount),
+                            align: TextAlign.right),
+                        _tableCell(
+                            NumberFormat('#,##0').format(item.othersQuantity),
+                            align: TextAlign.center),
+                        _tableCell(currencyFmt.format(item.othersAmount),
+                            align: TextAlign.right),
+                        _tableCell(
                             NumberFormat('#,##0').format(item.totalQuantity),
                             align: TextAlign.center,
                             bold: true),
@@ -608,6 +640,50 @@ class DealerLedgerView extends StackedView<DealerLedgerViewModel> {
                       ],
                     );
                   }),
+                  TableRow(
+                    decoration: const BoxDecoration(color: Color(0xFFF8FAFC)),
+                    children: [
+                      _tableCell('Grand Total', bold: true),
+                      _tableCell(''),
+                      _tableCell(''),
+                      _tableCell(
+                        NumberFormat('#,##0').format(breakdown.fold<int>(
+                            0, (s, e) => s + e.dealerQuantity)),
+                        align: TextAlign.center,
+                        bold: true,
+                      ),
+                      _tableCell(
+                        currencyFmt.format(breakdown.fold<double>(
+                            0.0, (s, e) => s + e.dealerAmount)),
+                        align: TextAlign.right,
+                        bold: true,
+                      ),
+                      _tableCell(
+                        NumberFormat('#,##0').format(breakdown.fold<int>(
+                            0, (s, e) => s + e.othersQuantity)),
+                        align: TextAlign.center,
+                        bold: true,
+                      ),
+                      _tableCell(
+                        currencyFmt.format(breakdown.fold<double>(
+                            0.0, (s, e) => s + e.othersAmount)),
+                        align: TextAlign.right,
+                        bold: true,
+                      ),
+                      _tableCell(
+                        NumberFormat('#,##0').format(breakdown.fold<int>(
+                            0, (s, e) => s + e.totalQuantity)),
+                        align: TextAlign.center,
+                        bold: true,
+                      ),
+                      _tableCell(
+                        currencyFmt.format(breakdown.fold<double>(
+                            0.0, (s, e) => s + e.totalAmount)),
+                        align: TextAlign.right,
+                        bold: true,
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),

@@ -534,7 +534,8 @@ class DealerLedgerTable extends StatelessWidget {
             }),
             // Others
             Tooltip(
-              message: 'Tap to edit Others entry for ${day.formatted}',
+              message:
+                  'Tap to view Others (Retail) details for ${day.formatted}',
               child: InkWell(
                 onTap: () => onOthersTap?.call(
                   DateTime(
@@ -683,7 +684,8 @@ class DealerLedgerTable extends StatelessWidget {
                       report.reportMeta.year, report.reportMeta.month, day.day),
                   day.others,
                 ),
-                tooltip: 'Tap to edit Others entry for ${day.formatted}',
+                tooltip:
+                    'Tap to view Others (Retail) details for ${day.formatted}',
               );
             }
             return InkWell(

@@ -253,25 +253,81 @@ class LedgerDealerDayEntry {
   }
 }
 
-class LedgerDayOthersEntry {
+class LedgerOtherEntryItem {
+  final int id;
+  final String transactionDate;
   final int caneQty;
   final double fillingAmount;
   final double paymentsReceived;
   final String? notes;
+  final String? createdAt;
 
-  const LedgerDayOthersEntry({
+  const LedgerOtherEntryItem({
+    required this.id,
+    required this.transactionDate,
     required this.caneQty,
     required this.fillingAmount,
     required this.paymentsReceived,
     this.notes,
+    this.createdAt,
   });
 
+  factory LedgerOtherEntryItem.fromJson(Map<String, dynamic> json) {
+    return LedgerOtherEntryItem(
+      id: _toInt(json['id']),
+      transactionDate: json['transaction_date']?.toString() ?? '',
+      caneQty: _toInt(json['cane_qty'] ?? json['cane_quantity']),
+      fillingAmount: _toDouble(json['filling_amount']),
+      paymentsReceived: _toDouble(json['payments_received']),
+      notes: json['notes'] as String?,
+      createdAt: json['created_at'] as String?,
+    );
+  }
+}
+
+class LedgerDayOthersEntry {
+  final int? id;
+  final int entriesCount;
+  final int caneQty;
+  final double fillingAmount;
+  final double paymentsReceived;
+  final String? notes;
+  final List<LedgerOtherEntryItem> entries;
+
+  const LedgerDayOthersEntry({
+    this.id,
+    this.entriesCount = 0,
+    required this.caneQty,
+    required this.fillingAmount,
+    required this.paymentsReceived,
+    this.notes,
+    this.entries = const [],
+  });
+
+  bool get hasRecord =>
+      id != null ||
+      entries.isNotEmpty ||
+      caneQty > 0 ||
+      fillingAmount > 0 ||
+      paymentsReceived > 0 ||
+      (notes != null && notes!.trim().isNotEmpty);
+
   factory LedgerDayOthersEntry.fromJson(Map<String, dynamic> json) {
+    final rawEntries = json['entries'] as List? ?? [];
+    final parsedEntries = rawEntries
+        .map((e) => LedgerOtherEntryItem.fromJson(_toMap(e)))
+        .toList();
+
     return LedgerDayOthersEntry(
+      id: json['id'] != null ? _toInt(json['id']) : null,
+      entriesCount: json['entries_count'] != null
+          ? _toInt(json['entries_count'])
+          : parsedEntries.length,
       caneQty: _toInt(json['cane_qty']),
       fillingAmount: _toDouble(json['filling_amount']),
       paymentsReceived: _toDouble(json['payments_received']),
       notes: json['notes'],
+      entries: parsedEntries,
     );
   }
 }
@@ -536,6 +592,10 @@ class LedgerProductBreakdownModel {
   final String name;
   final String sku;
   final String unit;
+  final int dealerQuantity;
+  final double dealerAmount;
+  final int othersQuantity;
+  final double othersAmount;
   final int totalQuantity;
   final double totalAmount;
 
@@ -544,18 +604,32 @@ class LedgerProductBreakdownModel {
     required this.name,
     required this.sku,
     required this.unit,
+    this.dealerQuantity = 0,
+    this.dealerAmount = 0.0,
+    this.othersQuantity = 0,
+    this.othersAmount = 0.0,
     required this.totalQuantity,
     required this.totalAmount,
   });
 
   factory LedgerProductBreakdownModel.fromJson(Map<String, dynamic> json) {
+    final totalQty = _toInt(json['total_quantity']);
+    final totalAmt = _toDouble(json['total_amount']);
     return LedgerProductBreakdownModel(
       productId: _toInt(json['product_id']),
       name: json['name'] ?? '',
       sku: json['sku'] ?? '',
       unit: json['unit'] ?? '',
-      totalQuantity: _toInt(json['total_quantity']),
-      totalAmount: _toDouble(json['total_amount']),
+      dealerQuantity: json['dealer_quantity'] != null
+          ? _toInt(json['dealer_quantity'])
+          : totalQty,
+      dealerAmount: json['dealer_amount'] != null
+          ? _toDouble(json['dealer_amount'])
+          : totalAmt,
+      othersQuantity: _toInt(json['others_quantity']),
+      othersAmount: _toDouble(json['others_amount']),
+      totalQuantity: totalQty,
+      totalAmount: totalAmt,
     );
   }
 }

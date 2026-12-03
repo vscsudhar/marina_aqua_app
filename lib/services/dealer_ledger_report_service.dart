@@ -64,6 +64,23 @@ class DealerLedgerReportService {
     return DailyOtherTransactionModel.fromJson(data);
   }
 
+  /// Updates an existing daily "Others" transaction by ID.
+  Future<DailyOtherTransactionModel> updateOthers(
+      int id, Map<String, dynamic> payload) async {
+    final response = await _apiService.client.put(
+      '/reports/dealer-ledger/others/$id',
+      data: payload,
+    );
+
+    final data = response.data['data'] as Map<String, dynamic>;
+    return DailyOtherTransactionModel.fromJson(data);
+  }
+
+  /// Deletes a single daily "Others" transaction by ID.
+  Future<void> deleteOthers(int id) async {
+    await _apiService.client.delete('/reports/dealer-ledger/others/$id');
+  }
+
   /// Fetches underlying source transactions contributing to a dealer cell on a given date.
   Future<Map<String, dynamic>> getCellTransactions({
     required int dealerId,

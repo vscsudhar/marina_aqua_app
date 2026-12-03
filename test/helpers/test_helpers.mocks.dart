@@ -3042,6 +3042,54 @@ class MockDealerLedgerReportService extends _i1.Mock
       ) as _i21.Future<_i14.DailyOtherTransactionModel>);
 
   @override
+  _i21.Future<_i14.DailyOtherTransactionModel> updateOthers(
+    int? id,
+    Map<String, dynamic>? payload,
+  ) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #updateOthers,
+          [
+            id,
+            payload,
+          ],
+        ),
+        returnValue: _i21.Future<_i14.DailyOtherTransactionModel>.value(
+            _FakeDailyOtherTransactionModel_15(
+          this,
+          Invocation.method(
+            #updateOthers,
+            [
+              id,
+              payload,
+            ],
+          ),
+        )),
+        returnValueForMissingStub:
+            _i21.Future<_i14.DailyOtherTransactionModel>.value(
+                _FakeDailyOtherTransactionModel_15(
+          this,
+          Invocation.method(
+            #updateOthers,
+            [
+              id,
+              payload,
+            ],
+          ),
+        )),
+      ) as _i21.Future<_i14.DailyOtherTransactionModel>);
+
+  @override
+  _i21.Future<void> deleteOthers(int? id) => (super.noSuchMethod(
+        Invocation.method(
+          #deleteOthers,
+          [id],
+        ),
+        returnValue: _i21.Future<void>.value(),
+        returnValueForMissingStub: _i21.Future<void>.value(),
+      ) as _i21.Future<void>);
+
+  @override
   _i21.Future<Map<String, dynamic>> getCellTransactions({
     required int? dealerId,
     required String? date,
