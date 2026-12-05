@@ -8,7 +8,6 @@ import '../../../../models/dealer_model.dart';
 import '../../../../services/dealer_service.dart';
 import '../../../../services/export_print_service.dart';
 import '../../../widgets/report_export_actions_bar.dart';
-import '../../../widgets/report_print_preview_dialog.dart';
 
 class DealerStatementDialog extends StatefulWidget {
   final DealerModel dealer;
@@ -50,6 +49,8 @@ class _DealerStatementDialogState extends State<DealerStatementDialog> {
   late int _selectedYear;
   late DateTime _startDate;
   late DateTime _endDate;
+  late DateTime _draftStartDate;
+  late DateTime _draftEndDate;
   bool _isLoading = true;
   bool _isExporting = false;
   String? _errorMessage;
@@ -82,9 +83,11 @@ class _DealerStatementDialogState extends State<DealerStatementDialog> {
     final now = DateTime.now();
     _selectedMonth = now.month;
     _selectedYear = now.year;
-    // Default to first and last day of current month
-    _startDate = DateTime(_selectedYear, _selectedMonth, 1);
-    _endDate = DateTime(_selectedYear, _selectedMonth + 1, 0);
+    // Default to first day of current month through today's date
+    _startDate = DateTime(now.year, now.month, 1);
+    _endDate = DateTime(now.year, now.month, now.day);
+    _draftStartDate = _startDate;
+    _draftEndDate = _endDate;
     _loadLedger();
   }
 
@@ -98,6 +101,8 @@ class _DealerStatementDialogState extends State<DealerStatementDialog> {
       }
       _startDate = DateTime(_selectedYear, _selectedMonth, 1);
       _endDate = DateTime(_selectedYear, _selectedMonth + 1, 0);
+      _draftStartDate = _startDate;
+      _draftEndDate = _endDate;
     });
     _loadLedger();
   }
@@ -112,6 +117,8 @@ class _DealerStatementDialogState extends State<DealerStatementDialog> {
       }
       _startDate = DateTime(_selectedYear, _selectedMonth, 1);
       _endDate = DateTime(_selectedYear, _selectedMonth + 1, 0);
+      _draftStartDate = _startDate;
+      _draftEndDate = _endDate;
     });
     _loadLedger();
   }
@@ -122,6 +129,8 @@ class _DealerStatementDialogState extends State<DealerStatementDialog> {
         _selectedMonth = month;
         _startDate = DateTime(_selectedYear, _selectedMonth, 1);
         _endDate = DateTime(_selectedYear, _selectedMonth + 1, 0);
+        _draftStartDate = _startDate;
+        _draftEndDate = _endDate;
       });
       _loadLedger();
     }
@@ -133,9 +142,68 @@ class _DealerStatementDialogState extends State<DealerStatementDialog> {
         _selectedYear = year;
         _startDate = DateTime(_selectedYear, _selectedMonth, 1);
         _endDate = DateTime(_selectedYear, _selectedMonth + 1, 0);
+        _draftStartDate = _startDate;
+        _draftEndDate = _endDate;
       });
       _loadLedger();
     }
+  }
+
+  Future<void> _pickFromDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _draftStartDate,
+      firstDate: DateTime(2020, 1, 1),
+      lastDate: DateTime(DateTime.now().year + 2, 12, 31),
+    );
+    if (picked != null && mounted) {
+      setState(() {
+        _draftStartDate = DateTime(picked.year, picked.month, picked.day);
+        if (_draftStartDate.isAfter(_draftEndDate)) {
+          _errorMessage = 'From Date cannot be greater than To Date.';
+        } else {
+          _errorMessage = null;
+        }
+      });
+    }
+  }
+
+  Future<void> _pickToDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _draftEndDate,
+      firstDate: DateTime(2020, 1, 1),
+      lastDate: DateTime(DateTime.now().year + 2, 12, 31),
+    );
+    if (picked != null && mounted) {
+      setState(() {
+        _draftEndDate = DateTime(picked.year, picked.month, picked.day);
+        if (_draftStartDate.isAfter(_draftEndDate)) {
+          _errorMessage = 'From Date cannot be greater than To Date.';
+        } else {
+          _errorMessage = null;
+        }
+      });
+    }
+  }
+
+  void _applyDateFilter() {
+    if (_draftStartDate.isAfter(_draftEndDate)) {
+      setState(() {
+        _errorMessage = 'From Date cannot be greater than To Date.';
+        _successMessage = null;
+      });
+      return;
+    }
+
+    setState(() {
+      _startDate = _draftStartDate;
+      _endDate = _draftEndDate;
+      _selectedMonth = _startDate.month;
+      _selectedYear = _startDate.year;
+      _errorMessage = null;
+    });
+    _loadLedger();
   }
 
   Future<void> _loadLedger() async {
@@ -153,8 +221,6 @@ class _DealerStatementDialogState extends State<DealerStatementDialog> {
       try {
         data = await _dealerService.getDealerStatement(
           widget.dealer.id,
-          month: _selectedMonth,
-          year: _selectedYear,
           startDate: startStr,
           endDate: endStr,
         );
@@ -288,7 +354,7 @@ class _DealerStatementDialogState extends State<DealerStatementDialog> {
     ];
 
     final periodStr =
-        '${_months[_selectedMonth - 1]} $_selectedYear (${DateFormat('dd-MM-yyyy').format(_startDate)} to ${DateFormat('dd-MM-yyyy').format(_endDate)})';
+        '${DateFormat('dd-MM-yyyy').format(_startDate)} to ${DateFormat('dd-MM-yyyy').format(_endDate)}';
 
     final metadata = {
       'Dealer': '${widget.dealer.name} (${widget.dealer.code})',
@@ -406,26 +472,46 @@ class _DealerStatementDialogState extends State<DealerStatementDialog> {
     }
   }
 
-  void _openPrintPreview() {
-    final data = _prepareExportData();
-    ReportPrintPreviewDialog.show(
-      context: context,
-      title: 'Dealer Statement of Account',
-      subtitle: '${widget.dealer.name} (${widget.dealer.code})',
-      metadata: data['metadata'] as Map<String, String>,
-      kpiMetrics: data['kpis'] as Map<String, String>,
-      tableHeaders: data['headers'] as List<String>,
-      tableRows: data['rows'] as List<List<String>>,
-      summaryRow: data['summaryRow'] as List<String>,
-      onCustomDownloadPdf: () {
-        Navigator.of(context).pop();
-        _exportPdf();
-      },
-      onCustomDownloadExcel: () {
-        Navigator.of(context).pop();
-        _exportExcel();
-      },
-    );
+  Future<void> _printStatement() async {
+    if (_startDate.isAfter(_endDate)) {
+      setState(() {
+        _errorMessage = 'From Date cannot be greater than To Date.';
+      });
+      return;
+    }
+
+    setState(() {
+      _isExporting = true;
+      _errorMessage = null;
+      _successMessage = null;
+    });
+
+    try {
+      final startStr = DateFormat('yyyy-MM-dd').format(_startDate);
+      final endStr = DateFormat('yyyy-MM-dd').format(_endDate);
+      final viewType = _showDetailedTransactions ? 'details' : 'monthly';
+      final reportLabel = _showDetailedTransactions
+          ? 'Dealer Transaction Details'
+          : 'Dealer Monthly Statement';
+      await _exportService.printFromApi(
+        endpoint: '/dealers/${widget.dealer.id}/statement/pdf',
+        queryParams: {
+          'start_date': startStr,
+          'end_date': endStr,
+          'view_type': viewType,
+        },
+        title:
+            '$reportLabel - ${widget.dealer.name} (${DateFormat('dd-MM-yyyy').format(_startDate)} to ${DateFormat('dd-MM-yyyy').format(_endDate)})',
+      );
+    } catch (e) {
+      if (mounted) {
+        setState(() => _errorMessage = 'Print statement failed: $e');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isExporting = false);
+      }
+    }
   }
 
   @override
@@ -545,7 +631,7 @@ class _DealerStatementDialogState extends State<DealerStatementDialog> {
                           ),
                         ),
 
-                      // FILTER & EXPORT ACTION STRIP (Month/Year Navigation)
+                      // FILTER & EXPORT ACTION STRIP (Month/Year Navigation + Date Range Filter)
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
@@ -553,126 +639,196 @@ class _DealerStatementDialogState extends State<DealerStatementDialog> {
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(color: const Color(0xFFE2E8F0)),
                         ),
-                        child: Wrap(
-                          spacing: 12,
-                          runSpacing: 10,
-                          alignment: WrapAlignment.spaceBetween,
-                          crossAxisAlignment: WrapCrossAlignment.center,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            // Month & Year Navigation
                             Wrap(
-                              spacing: 8,
-                              runSpacing: 6,
+                              spacing: 12,
+                              runSpacing: 10,
+                              alignment: WrapAlignment.spaceBetween,
                               crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
-                                IconButton.outlined(
-                                  icon: const Icon(Icons.chevron_left_rounded,
-                                      size: 18),
-                                  visualDensity: VisualDensity.compact,
-                                  tooltip: 'Previous Month',
-                                  onPressed: _isLoading ? null : _previousMonth,
-                                ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 10, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(
-                                        color: const Color(0xFFCBD5E1)),
-                                  ),
-                                  child: DropdownButtonHideUnderline(
-                                    child: DropdownButton<int>(
-                                      value: _selectedMonth,
-                                      style: GoogleFonts.inter(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w600,
-                                        color: const Color(0xFF1E293B),
+                                // Month & Year Navigation
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 6,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: [
+                                    IconButton.outlined(
+                                      icon: const Icon(
+                                          Icons.chevron_left_rounded,
+                                          size: 18),
+                                      visualDensity: VisualDensity.compact,
+                                      tooltip: 'Previous Month',
+                                      onPressed:
+                                          _isLoading ? null : _previousMonth,
+                                    ),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 10, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        borderRadius: BorderRadius.circular(8),
+                                        border: Border.all(
+                                            color: const Color(0xFFCBD5E1)),
                                       ),
-                                      items: [
-                                        for (int i = 0; i < _months.length; i++)
-                                          DropdownMenuItem<int>(
-                                            value: i + 1,
-                                            child: Text(_months[i]),
+                                      child: DropdownButtonHideUnderline(
+                                        child: DropdownButton<int>(
+                                          value: _selectedMonth,
+                                          style: GoogleFonts.inter(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w600,
+                                            color: const Color(0xFF1E293B),
                                           ),
-                                      ],
-                                      onChanged: _isLoading
-                                          ? null
-                                          : (val) {
-                                              if (val != null) _setMonth(val);
-                                            },
+                                          items: [
+                                            for (int i = 0;
+                                                i < _months.length;
+                                                i++)
+                                              DropdownMenuItem<int>(
+                                                value: i + 1,
+                                                child: Text(_months[i]),
+                                              ),
+                                          ],
+                                          onChanged: _isLoading
+                                              ? null
+                                              : (val) {
+                                                  if (val != null) {
+                                                    _setMonth(val);
+                                                  }
+                                                },
+                                        ),
+                                      ),
+                                    ),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 10, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        borderRadius: BorderRadius.circular(8),
+                                        border: Border.all(
+                                            color: const Color(0xFFCBD5E1)),
+                                      ),
+                                      child: DropdownButtonHideUnderline(
+                                        child: DropdownButton<int>(
+                                          value: _selectedYear,
+                                          style: GoogleFonts.inter(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w600,
+                                            color: const Color(0xFF1E293B),
+                                          ),
+                                          items: [
+                                            for (int y =
+                                                    DateTime.now().year - 4;
+                                                y <= DateTime.now().year + 2;
+                                                y++)
+                                              DropdownMenuItem<int>(
+                                                value: y,
+                                                child: Text('$y'),
+                                              ),
+                                          ],
+                                          onChanged: _isLoading
+                                              ? null
+                                              : (val) {
+                                                  if (val != null) {
+                                                    _setYear(val);
+                                                  }
+                                                },
+                                        ),
+                                      ),
+                                    ),
+                                    IconButton.outlined(
+                                      icon: const Icon(
+                                          Icons.chevron_right_rounded,
+                                          size: 18),
+                                      visualDensity: VisualDensity.compact,
+                                      tooltip: 'Next Month',
+                                      onPressed: _isLoading ? null : _nextMonth,
+                                    ),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 10, vertical: 6),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFF003366)
+                                            .withValues(alpha: 0.08),
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Text(
+                                        '${DateFormat('dd-MM-yyyy').format(_startDate)} – ${DateFormat('dd-MM-yyyy').format(_endDate)}',
+                                        style: GoogleFonts.outfit(
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.bold,
+                                          color: const Color(0xFF003366),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+
+                                // Export and Print Actions
+                                ReportExportActionsBar(
+                                  onPrint: _printStatement,
+                                  onExportPdf: _exportPdf,
+                                  onExportExcel: _exportExcel,
+                                  onExportCsv: _exportCsv,
+                                  isExporting: _isExporting,
+                                  exportingLabel: 'Exporting Statement...',
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            const Divider(height: 1, color: Color(0xFFE2E8F0)),
+                            const SizedBox(height: 10),
+                            // Date Range Filter & Print Statement Row
+                            Wrap(
+                              spacing: 10,
+                              runSpacing: 8,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                _buildDatePickerButton(
+                                  label: 'From Date',
+                                  date: _draftStartDate,
+                                  onTap: _isLoading ? null : _pickFromDate,
+                                ),
+                                _buildDatePickerButton(
+                                  label: 'To Date',
+                                  date: _draftEndDate,
+                                  onTap: _isLoading ? null : _pickToDate,
+                                ),
+                                ElevatedButton.icon(
+                                  onPressed:
+                                      _isLoading ? null : _applyDateFilter,
+                                  icon: const Icon(Icons.filter_alt_rounded,
+                                      size: 16),
+                                  label: const Text('Apply Filter'),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFF003366),
+                                    foregroundColor: Colors.white,
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 14, vertical: 10),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(8),
                                     ),
                                   ),
                                 ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 10, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(
-                                        color: const Color(0xFFCBD5E1)),
-                                  ),
-                                  child: DropdownButtonHideUnderline(
-                                    child: DropdownButton<int>(
-                                      value: _selectedYear,
-                                      style: GoogleFonts.inter(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w600,
-                                        color: const Color(0xFF1E293B),
-                                      ),
-                                      items: [
-                                        for (int y = DateTime.now().year - 4;
-                                            y <= DateTime.now().year + 2;
-                                            y++)
-                                          DropdownMenuItem<int>(
-                                            value: y,
-                                            child: Text('$y'),
-                                          ),
-                                      ],
-                                      onChanged: _isLoading
-                                          ? null
-                                          : (val) {
-                                              if (val != null) _setYear(val);
-                                            },
-                                    ),
-                                  ),
-                                ),
-                                IconButton.outlined(
-                                  icon: const Icon(Icons.chevron_right_rounded,
-                                      size: 18),
-                                  visualDensity: VisualDensity.compact,
-                                  tooltip: 'Next Month',
-                                  onPressed: _isLoading ? null : _nextMonth,
-                                ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 10, vertical: 6),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF003366)
-                                        .withValues(alpha: 0.08),
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                  child: Text(
-                                    '${_months[_selectedMonth - 1]} $_selectedYear',
-                                    style: GoogleFonts.outfit(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.bold,
-                                      color: const Color(0xFF003366),
+                                OutlinedButton.icon(
+                                  onPressed: (_isLoading || _isExporting)
+                                      ? null
+                                      : _printStatement,
+                                  icon:
+                                      const Icon(Icons.print_rounded, size: 16),
+                                  label: const Text('Print Statement'),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: const Color(0xFF003366),
+                                    side: const BorderSide(
+                                        color: Color(0xFF003366)),
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 14, vertical: 10),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(8),
                                     ),
                                   ),
                                 ),
                               ],
-                            ),
-
-                            // Export and Print Actions
-                            ReportExportActionsBar(
-                              onPrint: _openPrintPreview,
-                              onExportPdf: _exportPdf,
-                              onExportExcel: _exportExcel,
-                              onExportCsv: _exportCsv,
-                              isExporting: _isExporting,
-                              exportingLabel: 'Exporting Statement...',
                             ),
                           ],
                         ),
@@ -937,13 +1093,13 @@ class _DealerStatementDialogState extends State<DealerStatementDialog> {
                 size: 48, color: Color(0xFF94A3B8)),
             const SizedBox(height: 12),
             Text(
-              'No statement records found for ${_months[_selectedMonth - 1]} $_selectedYear',
+              'No Transactions Found for ${DateFormat('dd-MM-yyyy').format(_startDate)} to ${DateFormat('dd-MM-yyyy').format(_endDate)}',
               style: GoogleFonts.inter(
                   fontWeight: FontWeight.w600, color: const Color(0xFF64748B)),
             ),
             const SizedBox(height: 4),
             Text(
-              'Try navigating to another month using the controls above.',
+              'Try adjusting the From Date / To Date range or month filter above.',
               style: GoogleFonts.inter(
                   fontSize: 12, color: const Color(0xFF94A3B8)),
             ),
@@ -1113,6 +1269,30 @@ class _DealerStatementDialogState extends State<DealerStatementDialog> {
   }
 
   Widget _buildDetailedTransactionsTable() {
+    if (_entries.isEmpty) {
+      return Container(
+        padding: const EdgeInsets.all(40),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+        ),
+        child: Column(
+          children: [
+            const Icon(Icons.receipt_long_outlined,
+                size: 48, color: Color(0xFF94A3B8)),
+            const SizedBox(height: 12),
+            Text(
+              'No Transactions Found for ${DateFormat('dd-MM-yyyy').format(_startDate)} to ${DateFormat('dd-MM-yyyy').format(_endDate)}',
+              style: GoogleFonts.inter(
+                  fontWeight: FontWeight.w600, color: const Color(0xFF64748B)),
+            ),
+          ],
+        ),
+      );
+    }
+
     return LayoutBuilder(
       builder: (context, constraints) {
         return Container(
@@ -1168,9 +1348,9 @@ class _DealerStatementDialogState extends State<DealerStatementDialog> {
                     final credit = (e['credit'] is num)
                         ? (e['credit'] as num).toDouble()
                         : 0.0;
-                    final running = (e['running_balance'] is num)
-                        ? (e['running_balance'] as num).toDouble()
-                        : 0.0;
+                    final runningVal = e['balance'] ?? e['running_balance'];
+                    final running =
+                        (runningVal is num) ? runningVal.toDouble() : 0.0;
 
                     return TableRow(
                       decoration: BoxDecoration(
@@ -1231,6 +1411,55 @@ class _DealerStatementDialogState extends State<DealerStatementDialog> {
           ),
         );
       },
+    );
+  }
+
+  Widget _buildDatePickerButton({
+    required String label,
+    required DateTime date,
+    required VoidCallback? onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF8FAFC),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: const Color(0xFFCBD5E1)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.calendar_today_rounded,
+                size: 14, color: Color(0xFF003366)),
+            const SizedBox(width: 8),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  label,
+                  style: GoogleFonts.inter(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    color: const Color(0xFF64748B),
+                  ),
+                ),
+                Text(
+                  DateFormat('dd-MM-yyyy').format(date),
+                  style: GoogleFonts.inter(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: const Color(0xFF0F172A),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 
