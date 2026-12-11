@@ -277,6 +277,38 @@ class BottleOtherProductModel {
   }
 }
 
+class BottleOtherEntryItemModel {
+  final int? id;
+  final int productId;
+  final String productName;
+  final String productSku;
+  final int quantity;
+  final double amount;
+  final double totalAmount;
+
+  const BottleOtherEntryItemModel({
+    this.id,
+    required this.productId,
+    required this.productName,
+    this.productSku = '',
+    required this.quantity,
+    required this.amount,
+    required this.totalAmount,
+  });
+
+  factory BottleOtherEntryItemModel.fromJson(Map<String, dynamic> json) {
+    return BottleOtherEntryItemModel(
+      id: json['id'] != null ? _toInt(json['id']) : null,
+      productId: _toInt(json['product_id']),
+      productName: json['product_name']?.toString() ?? '',
+      productSku: json['product_sku']?.toString() ?? '',
+      quantity: _toInt(json['quantity']),
+      amount: _toDouble(json['amount']),
+      totalAmount: _toDouble(json['total_amount']),
+    );
+  }
+}
+
 class BottleOtherEntryModel {
   final int id;
   final String date;
@@ -288,6 +320,8 @@ class BottleOtherEntryModel {
   final double amount;
   final double totalAmount;
   final String notes;
+  final int itemCount;
+  final List<BottleOtherEntryItemModel> items;
 
   const BottleOtherEntryModel({
     required this.id,
@@ -300,20 +334,55 @@ class BottleOtherEntryModel {
     required this.amount,
     required this.totalAmount,
     this.notes = '',
+    this.itemCount = 1,
+    this.items = const [],
   });
 
   factory BottleOtherEntryModel.fromJson(Map<String, dynamic> json) {
+    final rawItems = json['items'] as List? ?? [];
+    final parsedItems = rawItems
+        .map((e) => BottleOtherEntryItemModel.fromJson(
+            e is Map<String, dynamic> ? e : Map<String, dynamic>.from(e)))
+        .toList();
+
+    final pId = _toInt(json['product_id']);
+    final pName = json['product_name']?.toString() ?? '';
+    final pSku = json['product_sku']?.toString() ?? '';
+    final qty = _toInt(json['quantity']);
+    final amt = _toDouble(json['amount']);
+    final total = _toDouble(json['total_amount']);
+
+    // Backward-compatible fallback for legacy single-product JSON without items array
+    final effectiveItems = parsedItems.isNotEmpty
+        ? parsedItems
+        : (pId > 0
+            ? [
+                BottleOtherEntryItemModel(
+                  productId: pId,
+                  productName: pName,
+                  productSku: pSku,
+                  quantity: qty,
+                  amount: amt,
+                  totalAmount: total,
+                ),
+              ]
+            : const <BottleOtherEntryItemModel>[]);
+
     return BottleOtherEntryModel(
       id: _toInt(json['id']),
       date: json['date']?.toString() ?? '',
       formattedDate: json['formatted_date']?.toString() ?? '',
-      productId: _toInt(json['product_id']),
-      productName: json['product_name']?.toString() ?? '',
-      productSku: json['product_sku']?.toString() ?? '',
-      quantity: _toInt(json['quantity']),
-      amount: _toDouble(json['amount']),
-      totalAmount: _toDouble(json['total_amount']),
+      productId: pId,
+      productName: pName,
+      productSku: pSku,
+      quantity: qty,
+      amount: amt,
+      totalAmount: total,
       notes: json['notes']?.toString() ?? '',
+      itemCount: json['item_count'] != null
+          ? _toInt(json['item_count'])
+          : effectiveItems.length,
+      items: effectiveItems,
     );
   }
 }

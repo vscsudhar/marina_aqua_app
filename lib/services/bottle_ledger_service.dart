@@ -121,6 +121,13 @@ class BottleLedgerService {
     return BottleOthersStatementModel.fromJson(data);
   }
 
+  /// Fetch a single Bottle Other Entry with all associated products.
+  Future<BottleOtherEntryModel> getOtherEntry(int id) async {
+    final response = await _apiService.client.get('/bottle-ledger/others/$id');
+    final data = response.data['data'] as Map<String, dynamic>;
+    return BottleOtherEntryModel.fromJson(data);
+  }
+
   /// Create a new Bottle Other Entry.
   Future<bool> createOtherEntry(Map<String, dynamic> payload) async {
     final response = await _apiService.client.post(

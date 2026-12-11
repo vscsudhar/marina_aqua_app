@@ -41,6 +41,7 @@ class _BottleOthersStatementDialogState
   BottleOthersStatementModel? _statement;
   bool _isLoading = true;
   bool _isExporting = false;
+  final Set<int> _deletingEntryIds = {};
   String? _errorMessage;
 
   // View mode: 'summary' (date-wise) or 'details' (all entries with edit/delete)
@@ -185,6 +186,7 @@ class _BottleOthersStatementDialogState
 
   Future<void> _deleteEntry(BottleOtherEntryModel entry) async {
     if (!SubscriptionGuard.checkAccess(context)) return;
+    if (_deletingEntryIds.contains(entry.id)) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -215,6 +217,7 @@ class _BottleOthersStatementDialogState
     );
 
     if (confirmed == true) {
+      setState(() => _deletingEntryIds.add(entry.id));
       try {
         await _ledgerService.deleteOtherEntry(entry.id);
         _loadStatement();
@@ -229,6 +232,10 @@ class _BottleOthersStatementDialogState
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text('Failed to delete entry: $e')),
           );
+        }
+      } finally {
+        if (mounted) {
+          setState(() => _deletingEntryIds.remove(entry.id));
         }
       }
     }
@@ -835,10 +842,18 @@ class _BottleOthersStatementDialogState
               Divider(height: 1, thickness: 1, color: Colors.grey.shade200),
           itemBuilder: (context, index) {
             final entry = entries[index];
+            final isDeleting = _deletingEntryIds.contains(entry.id);
+            final subtitleText = entry.items.length > 1
+                ? 'Total: ${entry.quantity} bottles  =  ${_currencyFormat.format(entry.totalAmount)}${entry.notes.isNotEmpty ? '  •  ${entry.notes}' : ''}'
+                : 'Qty: ${entry.quantity} bottles  ×  ${AmountDisplayFormatter.format(entry.amount, showDecimals: widget.showDecimals)}  =  ${_currencyFormat.format(entry.totalAmount)}${entry.notes.isNotEmpty ? '  •  ${entry.notes}' : ''}';
+
             return ListTile(
               contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-              title: Row(
+                  const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              title: Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
                     entry.formattedDate,
@@ -848,30 +863,52 @@ class _BottleOthersStatementDialogState
                       color: AppColors.textPrimary,
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Text(
-                      entry.productName,
-                      style: GoogleFonts.inter(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.primary,
+                  if (entry.items.length > 1)
+                    ...entry.items.map(
+                      (item) => Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          '${item.productName} × ${item.quantity}',
+                          style: GoogleFonts.inter(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ),
+                    )
+                  else
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(
+                        entry.productName,
+                        style: GoogleFonts.inter(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.primary,
+                        ),
                       ),
                     ),
-                  ),
                 ],
               ),
-              subtitle: Text(
-                'Qty: ${entry.quantity} bottles  ×  ${AmountDisplayFormatter.format(entry.amount, showDecimals: widget.showDecimals)}  =  ${_currencyFormat.format(entry.totalAmount)}${entry.notes.isNotEmpty ? '  •  ${entry.notes}' : ''}',
-                style: GoogleFonts.inter(
-                  fontSize: 12,
-                  color: AppColors.textSecondary,
+              subtitle: Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  subtitleText,
+                  style: GoogleFonts.inter(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                  ),
                 ),
               ),
               trailing: Row(
@@ -881,13 +918,19 @@ class _BottleOthersStatementDialogState
                     icon: const Icon(Icons.edit_rounded,
                         color: Color(0xFF0F3460), size: 18),
                     tooltip: 'Edit Entry',
-                    onPressed: () => _openEditEntry(entry),
+                    onPressed: isDeleting ? null : () => _openEditEntry(entry),
                   ),
                   IconButton(
-                    icon: Icon(Icons.delete_outline_rounded,
-                        color: Colors.red.shade700, size: 18),
+                    icon: isDeleting
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Icon(Icons.delete_outline_rounded,
+                            color: Colors.red.shade700, size: 18),
                     tooltip: 'Delete Entry',
-                    onPressed: () => _deleteEntry(entry),
+                    onPressed: isDeleting ? null : () => _deleteEntry(entry),
                   ),
                 ],
               ),
