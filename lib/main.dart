@@ -50,3 +50,13 @@ class MainApp extends StatelessWidget {
     );
   }
 }
+
+//flutter clean
+//stacked generate
+//flutter build web --release
+//dir build
+//git rm -r --cached build/
+//git add -f build/web
+//git add -A
+//git commit -m "Update Flutter source and latest web release build"
+//git push -u origin main --force

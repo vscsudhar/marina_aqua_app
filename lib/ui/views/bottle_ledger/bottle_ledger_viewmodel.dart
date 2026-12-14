@@ -43,6 +43,15 @@ class BottleLedgerViewModel extends BaseViewModel {
     notifyListeners();
   }
 
+  bool _showSupplierAmounts = false;
+  bool get showSupplierAmounts => _showSupplierAmounts;
+
+  void setShowSupplierAmounts(bool value) {
+    if (_showSupplierAmounts == value) return;
+    _showSupplierAmounts = value;
+    notifyListeners();
+  }
+
   String? _errorMessage;
   String? get errorMessage => _errorMessage;
 
@@ -171,6 +180,7 @@ class BottleLedgerViewModel extends BaseViewModel {
         year: _selectedYear,
         month: _selectedMonth,
         showDecimals: _showDecimalValues,
+        showSupplierAmounts: _showSupplierAmounts,
       );
       _successMessage = 'PDF downloaded successfully.';
     } catch (e) {
@@ -194,6 +204,7 @@ class BottleLedgerViewModel extends BaseViewModel {
         month: _selectedMonth,
         title: 'Bottle Ledger - $currentMonthName',
         showDecimals: _showDecimalValues,
+        showSupplierAmounts: _showSupplierAmounts,
       );
     } catch (e) {
       _errorMessage = 'Failed to open print preview: $e';

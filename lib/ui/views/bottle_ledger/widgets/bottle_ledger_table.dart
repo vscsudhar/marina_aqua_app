@@ -16,6 +16,8 @@ class BottleLedgerTable extends StatelessWidget {
   final double grandQtyTotal;
   final bool showCountColumn;
   final bool showDecimals;
+  final bool showAmounts;
+  final ValueChanged<bool>? onShowAmountsChanged;
   final Function(String date, String productKey)? onCellTap;
 
   const BottleLedgerTable({
@@ -31,6 +33,8 @@ class BottleLedgerTable extends StatelessWidget {
     this.grandQtyTotal = 0.0,
     this.showCountColumn = true,
     this.showDecimals = false,
+    this.showAmounts = true,
+    this.onShowAmountsChanged,
     this.onCellTap,
   });
 
@@ -94,23 +98,39 @@ class BottleLedgerTable extends StatelessWidget {
                       ),
                     ),
                   ],
-                  Text(
-                    'TOTAL: ${currencyFormat.format(grandTotal)}',
-                    style: GoogleFonts.inter(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white.withValues(alpha: 0.95),
+                  if (showAmounts)
+                    Text(
+                      'TOTAL: ${currencyFormat.format(grandTotal)}',
+                      style: GoogleFonts.inter(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white.withValues(alpha: 0.95),
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),
 
+            if (onShowAmountsChanged != null)
+              CheckboxListTile(
+                dense: true,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 10),
+                title: const Text('Show Amount'),
+                value: showAmounts,
+                controlAffinity: ListTileControlAffinity.leading,
+                onChanged: (value) {
+                  if (value != null) onShowAmountsChanged!(value);
+                },
+              ),
+
             // Dual Horizontal Scrollable Table Content
             DualHorizontalScrollable(
               child: ConstrainedBox(
-                constraints:
-                    BoxConstraints(minWidth: showCountColumn ? 920 : 540),
+                constraints: BoxConstraints(
+                  minWidth: showCountColumn
+                      ? 80 + productKeys.length * (showAmounts ? 88 : 44)
+                      : 100 + productKeys.length * (showAmounts ? 48 : 0),
+                ),
                 child: DataTable(
                   headingRowHeight: 34,
                   dataRowMinHeight: 30,
@@ -153,20 +173,21 @@ class BottleLedgerTable extends StatelessWidget {
                             ),
                           ),
                         ),
-                      DataColumn(
-                        label: SizedBox(
-                          width: showCountColumn ? 44 : 48,
-                          child: Text(
-                            showCountColumn ? '$pk Amt' : pk,
-                            textAlign: TextAlign.right,
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 10,
-                              color: headerColor,
+                      if (showAmounts)
+                        DataColumn(
+                          label: SizedBox(
+                            width: showCountColumn ? 44 : 48,
+                            child: Text(
+                              showCountColumn ? '$pk Amt' : pk,
+                              textAlign: TextAlign.right,
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 10,
+                                color: headerColor,
+                              ),
                             ),
                           ),
                         ),
-                      ),
                     ],
                     if (showCountColumn)
                       const DataColumn(
@@ -180,17 +201,18 @@ class BottleLedgerTable extends StatelessWidget {
                           ),
                         ),
                       ),
-                    const DataColumn(
-                      label: SizedBox(
-                        width: 52,
-                        child: Text(
-                          'Tot Amt',
-                          textAlign: TextAlign.right,
-                          style: TextStyle(
-                              fontWeight: FontWeight.bold, fontSize: 10),
+                    if (showAmounts)
+                      const DataColumn(
+                        label: SizedBox(
+                          width: 52,
+                          child: Text(
+                            'Tot Amt',
+                            textAlign: TextAlign.right,
+                            style: TextStyle(
+                                fontWeight: FontWeight.bold, fontSize: 10),
+                          ),
                         ),
                       ),
-                    ),
                   ],
                   rows: [
                     // Opening Stock Row
@@ -226,22 +248,23 @@ class BottleLedgerTable extends StatelessWidget {
                                 ),
                               ),
                             ),
-                          DataCell(
-                            SizedBox(
-                              width: showCountColumn ? 44 : 48,
-                              child: Text(
-                                showCountColumn
-                                    ? '-'
-                                    : '${(openingStock[pk] ?? 0).toStringAsFixed(0)} q',
-                                textAlign: TextAlign.right,
-                                style: const TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w600,
-                                  color: Color(0xFF92400E),
+                          if (showAmounts)
+                            DataCell(
+                              SizedBox(
+                                width: showCountColumn ? 44 : 48,
+                                child: Text(
+                                  showCountColumn
+                                      ? '-'
+                                      : '${(openingStock[pk] ?? 0).toStringAsFixed(0)} q',
+                                  textAlign: TextAlign.right,
+                                  style: const TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w600,
+                                    color: Color(0xFF92400E),
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
                         ],
                         if (showCountColumn)
                           DataCell(
@@ -259,17 +282,18 @@ class BottleLedgerTable extends StatelessWidget {
                               ),
                             ),
                           ),
-                        const DataCell(
-                          SizedBox(
-                            width: 52,
-                            child: Text(
-                              '-',
-                              textAlign: TextAlign.right,
-                              style: TextStyle(
-                                  fontSize: 10, color: Color(0xFF92400E)),
+                        if (showAmounts)
+                          const DataCell(
+                            SizedBox(
+                              width: 52,
+                              child: Text(
+                                '-',
+                                textAlign: TextAlign.right,
+                                style: TextStyle(
+                                    fontSize: 10, color: Color(0xFF92400E)),
+                              ),
                             ),
                           ),
-                        ),
                       ],
                     ),
 
@@ -299,15 +323,16 @@ class BottleLedgerTable extends StatelessWidget {
                                   onTap: () => onCellTap?.call(r.date, pk),
                                 ),
                               ),
-                            DataCell(
-                              _buildClickableAmountCell(
-                                context,
-                                amount: r.products[pk] ?? 0.0,
-                                quantity: r.quantities[pk] ?? 0.0,
-                                width: showCountColumn ? 44 : 48,
-                                onTap: () => onCellTap?.call(r.date, pk),
+                            if (showAmounts)
+                              DataCell(
+                                _buildClickableAmountCell(
+                                  context,
+                                  amount: r.products[pk] ?? 0.0,
+                                  quantity: r.quantities[pk] ?? 0.0,
+                                  width: showCountColumn ? 44 : 48,
+                                  onTap: () => onCellTap?.call(r.date, pk),
+                                ),
                               ),
-                            ),
                           ],
                           if (showCountColumn)
                             DataCell(
@@ -330,26 +355,27 @@ class BottleLedgerTable extends StatelessWidget {
                                 ),
                               ),
                             ),
-                          DataCell(
-                            SizedBox(
-                              width: 52,
-                              child: Text(
-                                r.totalAmount > 0
-                                    ? currencyFormat.format(r.totalAmount)
-                                    : '-',
-                                textAlign: TextAlign.right,
-                                style: GoogleFonts.inter(
-                                  fontSize: 10,
-                                  fontWeight: r.totalAmount > 0
-                                      ? FontWeight.bold
-                                      : FontWeight.normal,
-                                  color: r.totalAmount > 0
-                                      ? Colors.black87
-                                      : Colors.grey.shade400,
+                          if (showAmounts)
+                            DataCell(
+                              SizedBox(
+                                width: 52,
+                                child: Text(
+                                  r.totalAmount > 0
+                                      ? currencyFormat.format(r.totalAmount)
+                                      : '-',
+                                  textAlign: TextAlign.right,
+                                  style: GoogleFonts.inter(
+                                    fontSize: 10,
+                                    fontWeight: r.totalAmount > 0
+                                        ? FontWeight.bold
+                                        : FontWeight.normal,
+                                    color: r.totalAmount > 0
+                                        ? Colors.black87
+                                        : Colors.grey.shade400,
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
                         ],
                       ),
 
@@ -389,24 +415,25 @@ class BottleLedgerTable extends StatelessWidget {
                                 ),
                               ),
                             ),
-                          DataCell(
-                            SizedBox(
-                              width: showCountColumn ? 44 : 48,
-                              child: Text(
-                                (monthlyTotals[pk] ?? 0) > 0
-                                    ? currencyFormat.format(monthlyTotals[pk])
-                                    : '-',
-                                textAlign: TextAlign.right,
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                  color: (monthlyTotals[pk] ?? 0) > 0
-                                      ? headerColor
-                                      : Colors.grey.shade500,
+                          if (showAmounts)
+                            DataCell(
+                              SizedBox(
+                                width: showCountColumn ? 44 : 48,
+                                child: Text(
+                                  (monthlyTotals[pk] ?? 0) > 0
+                                      ? currencyFormat.format(monthlyTotals[pk])
+                                      : '-',
+                                  textAlign: TextAlign.right,
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                    color: (monthlyTotals[pk] ?? 0) > 0
+                                        ? headerColor
+                                        : Colors.grey.shade500,
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
                         ],
                         if (showCountColumn)
                           DataCell(
@@ -422,17 +449,18 @@ class BottleLedgerTable extends StatelessWidget {
                               ),
                             ),
                           ),
-                        DataCell(
-                          SizedBox(
-                            width: 52,
-                            child: Text(
-                              currencyFormat.format(grandTotal),
-                              textAlign: TextAlign.right,
-                              style: const TextStyle(
-                                  fontWeight: FontWeight.bold, fontSize: 10),
+                        if (showAmounts)
+                          DataCell(
+                            SizedBox(
+                              width: 52,
+                              child: Text(
+                                currencyFormat.format(grandTotal),
+                                textAlign: TextAlign.right,
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.bold, fontSize: 10),
+                              ),
                             ),
                           ),
-                        ),
                       ],
                     ),
                   ],

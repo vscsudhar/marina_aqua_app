@@ -60,6 +60,7 @@ class BottleLedgerService {
     required int year,
     required int month,
     bool showDecimals = false,
+    bool showSupplierAmounts = false,
   }) async {
     final fileName =
         'bottle_ledger_${year}_${month.toString().padLeft(2, '0')}.pdf';
@@ -69,6 +70,7 @@ class BottleLedgerService {
         'year': year,
         'month': month,
         'show_decimals': showDecimals ? '1' : '0',
+        'show_supplier_amounts': showSupplierAmounts ? '1' : '0',
       },
       fileName: fileName,
       mimeType: ExportPrintService.mimePdf,
@@ -81,6 +83,7 @@ class BottleLedgerService {
     required int month,
     String? title,
     bool showDecimals = false,
+    bool showSupplierAmounts = false,
   }) async {
     await _exportPrintService.printFromApi(
       endpoint: '/bottle-ledger/pdf',
@@ -88,6 +91,7 @@ class BottleLedgerService {
         'year': year,
         'month': month,
         'show_decimals': showDecimals ? '1' : '0',
+        'show_supplier_amounts': showSupplierAmounts ? '1' : '0',
       },
       title: title ?? 'Bottle Ledger',
     );

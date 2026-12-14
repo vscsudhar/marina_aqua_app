@@ -374,6 +374,9 @@ class BottleLedgerView extends StackedView<BottleLedgerViewModel> {
                                     .report!.supplierTable.grandQtyTotal,
                                 showCountColumn: true,
                                 showDecimals: viewModel.showDecimalValues,
+                                showAmounts: viewModel.showSupplierAmounts,
+                                onShowAmountsChanged:
+                                    viewModel.setShowSupplierAmounts,
                                 onCellTap: (date, productKey) => _onCellTap(
                                   context,
                                   viewModel,
@@ -427,6 +430,9 @@ class BottleLedgerView extends StackedView<BottleLedgerViewModel> {
                               viewModel.report!.supplierTable.grandQtyTotal,
                           showCountColumn: true,
                           showDecimals: viewModel.showDecimalValues,
+                          showAmounts: viewModel.showSupplierAmounts,
+                          onShowAmountsChanged:
+                              viewModel.setShowSupplierAmounts,
                           onCellTap: (date, productKey) => _onCellTap(
                             context,
                             viewModel,
