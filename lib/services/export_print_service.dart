@@ -81,7 +81,11 @@ class ExportPrintService {
     );
 
     final fetchMs = stopwatch.elapsedMilliseconds;
-    final bytes = response.data as List<int>;
+    final rawData = response.data;
+    final bytes = rawData is List<int> ? rawData : <int>[];
+    if (bytes.isEmpty) {
+      throw Exception('Received an empty or invalid file from the server.');
+    }
     downloadBytes(bytes, fileName, mimeType);
     final totalMs = stopwatch.elapsedMilliseconds;
     debugPrint(

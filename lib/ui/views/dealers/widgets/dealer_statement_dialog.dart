@@ -394,57 +394,121 @@ class _DealerStatementDialogState extends State<DealerStatementDialog> {
   }
 
   Future<void> _exportPdf() async {
-    setState(() => _isExporting = true);
+    if (_startDate.isAfter(_endDate)) {
+      setState(() {
+        _errorMessage = 'From Date cannot be greater than To Date.';
+        _successMessage = null;
+      });
+      return;
+    }
+
+    setState(() {
+      _isExporting = true;
+      _errorMessage = null;
+      _successMessage = null;
+    });
+
     try {
-      final data = _prepareExportData();
-      final pdfBytes = await _exportService.generatePdfReport(
-        title: 'Dealer Statement of Account',
-        subtitle: '${widget.dealer.name} (${widget.dealer.code})',
-        headers: data['headers'] as List<String>,
-        rows: data['rows'] as List<List<String>>,
-        summaryRow: data['summaryRow'] as List<String>,
-        metadata: data['metadata'] as Map<String, String>,
-        kpis: data['kpis'] as Map<String, String>,
+      final startStr = DateFormat('yyyy-MM-dd').format(_startDate);
+      final endStr = DateFormat('yyyy-MM-dd').format(_endDate);
+      final viewType = _showDetailedTransactions ? 'details' : 'monthly';
+      final prefix = _showDetailedTransactions
+          ? 'Dealer_Transaction_Details'
+          : 'Dealer_Monthly_Statement';
+      final safeCode = (widget.dealer.code.isNotEmpty
+              ? widget.dealer.code
+              : 'DEALER_${widget.dealer.id}')
+          .replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+      final fileName =
+          '${prefix}_${safeCode}_${startStr.replaceAll('-', '')}_${endStr.replaceAll('-', '')}.pdf';
+
+      await _exportService.downloadFromApi(
+        endpoint: '/dealers/${widget.dealer.id}/statement/pdf',
+        queryParams: {
+          'start_date': startStr,
+          'end_date': endStr,
+          'view_type': viewType,
+        },
+        fileName: fileName,
+        mimeType: ExportPrintService.mimePdf,
       );
 
-      final fileName =
-          'Dealer_Statement_${widget.dealer.code}_${DateFormat('yyyyMMdd').format(_startDate)}.pdf';
-      _exportService.downloadBytes(
-          pdfBytes, fileName, ExportPrintService.mimePdf);
-      setState(() => _successMessage =
-          'Statement PDF downloaded successfully ($fileName).');
+      if (mounted) {
+        setState(() => _successMessage =
+            'Statement PDF downloaded successfully ($fileName).');
+      }
     } catch (e) {
-      setState(() => _errorMessage = 'Export PDF failed: $e');
+      if (mounted) {
+        setState(() => _errorMessage = _formatExportError('Export PDF', e));
+      }
     } finally {
-      setState(() => _isExporting = false);
+      if (mounted) {
+        setState(() => _isExporting = false);
+      }
     }
   }
 
   Future<void> _exportExcel() async {
-    setState(() => _isExporting = true);
+    if (_startDate.isAfter(_endDate)) {
+      setState(() {
+        _errorMessage = 'From Date cannot be greater than To Date.';
+        _successMessage = null;
+      });
+      return;
+    }
+
+    setState(() {
+      _isExporting = true;
+      _errorMessage = null;
+      _successMessage = null;
+    });
+
     try {
-      final data = _prepareExportData();
-      final excelBytes = _exportService.generateExcel(
-        title: 'Dealer Statement of Account - ${widget.dealer.name}',
-        subtitle: data['periodStr'] as String,
-        sheetName: 'Statement',
-        headers: data['headers'] as List<String>,
-        rows: data['rows'] as List<List<String>>,
-        summaryRow: data['summaryRow'] as List<String>,
-        metadata: data['metadata'] as Map<String, String>,
+      final startStr = DateFormat('yyyy-MM-dd').format(_startDate);
+      final endStr = DateFormat('yyyy-MM-dd').format(_endDate);
+      final viewType = _showDetailedTransactions ? 'details' : 'monthly';
+      final prefix = _showDetailedTransactions
+          ? 'Dealer_Transaction_Details'
+          : 'Dealer_Monthly_Statement';
+      final safeCode = (widget.dealer.code.isNotEmpty
+              ? widget.dealer.code
+              : 'DEALER_${widget.dealer.id}')
+          .replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+      final fileName =
+          '${prefix}_${safeCode}_${startStr.replaceAll('-', '')}_${endStr.replaceAll('-', '')}.xlsx';
+
+      await _exportService.downloadFromApi(
+        endpoint: '/dealers/${widget.dealer.id}/statement/excel',
+        queryParams: {
+          'start_date': startStr,
+          'end_date': endStr,
+          'view_type': viewType,
+        },
+        fileName: fileName,
+        mimeType: ExportPrintService.mimeExcel,
       );
 
-      final fileName =
-          'Dealer_Statement_${widget.dealer.code}_${DateFormat('yyyyMMdd').format(_startDate)}.xlsx';
-      _exportService.downloadBytes(
-          excelBytes, fileName, ExportPrintService.mimeExcel);
-      setState(() => _successMessage =
-          'Statement Excel spreadsheet downloaded ($fileName).');
+      if (mounted) {
+        setState(() => _successMessage =
+            'Statement Excel spreadsheet downloaded ($fileName).');
+      }
     } catch (e) {
-      setState(() => _errorMessage = 'Export Excel failed: $e');
+      if (mounted) {
+        setState(() => _errorMessage = _formatExportError('Export Excel', e));
+      }
     } finally {
-      setState(() => _isExporting = false);
+      if (mounted) {
+        setState(() => _isExporting = false);
+      }
     }
+  }
+
+  String _formatExportError(String action, Object error) {
+    final raw = error.toString();
+    if (raw.toLowerCase().contains('index out of range')) {
+      return '$action failed: Unable to process statement data for the selected dates.';
+    }
+    return '$action failed: $raw';
   }
 
   Future<void> _exportCsv() async {
